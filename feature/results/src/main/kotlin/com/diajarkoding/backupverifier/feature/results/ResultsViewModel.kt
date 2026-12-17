@@ -32,9 +32,10 @@ class ResultsViewModel @Inject constructor(
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
-    /** Satu cutoff per nilai N; kartu dan daftar folder memakai nilai yang sama persis. */
+    /** Satu cutoff per nilai N, dihitung sekali dan dibagi (StateFlow): kartu dan daftar folder memakai nilai yang sama persis. */
     private val days: StateFlow<Int> = settings.newFileDays.stateIn(viewModelScope, SharingStarted.Eagerly, ResultRules.DEFAULT_NEW_FILE_DAYS)
-    private val cutoff: Flow<Pair<Int, Long>> = days.map { it to ResultRules.cutoff(System.currentTimeMillis(), it) }
+    private val cutoff: StateFlow<Pair<Int, Long>> = days.map { it to ResultRules.cutoff(System.currentTimeMillis(), it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ResultRules.DEFAULT_NEW_FILE_DAYS to ResultRules.cutoff(System.currentTimeMillis(), ResultRules.DEFAULT_NEW_FILE_DAYS))
 
     val summary: StateFlow<SummaryUi> = cutoff.flatMapLatest { (d, c) ->
         combine(dao.observeStatusAge(c), scanDao.observeLatestSession()) { rows, session ->

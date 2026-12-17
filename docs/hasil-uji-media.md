@@ -4,7 +4,7 @@ Manifest: `reports/media.bvm` dibuat `tools/bv_ref.py` dari `/Users/iskan/Docume
 Daftar asal file: `reports/realme_x_candidates.csv` (privat, tidak di-commit) dibuat `tools/list_realme_candidates.py` dari EXIF, tag video, dan rantai log `Media/logs`.
 
 ## Hasil scan (tahap 1+2, belum ada penghapusan)
-Scan pertama: 89,9 dtk, 50.276 file (50.274 baris; 2 baris selisih = pembulatan penghitung chunk), 1.553 direktori, 809 MB dibaca.
+Scan pertama: 89,9 dtk, 50.276 file (50.274 baris; 2 baris selisih; penyebabnya BELUM DIVERIFIKASI, lihat dugaan di docs/laporan-F4.md), 1.553 direktori, 809 MB dibaca.
 
 | Status | File | Ukuran | Arti |
 | --- | ---: | ---: | --- |
