@@ -32,6 +32,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
+import com.diajarkoding.backupverifier.feature.results.ResultsScreen
+import com.diajarkoding.backupverifier.feature.results.UnsafeScreen
 import com.diajarkoding.backupverifier.feature.scan.ScanScreen
 import com.diajarkoding.backupverifier.ui.theme.BackupVerifierTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,9 +49,11 @@ class MainActivity : ComponentActivity() {
                 val nav = rememberNavController()
                 Scaffold(Modifier.fillMaxSize()) { pad ->
                     NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
-                        composable("home") { HomeScreen(onManifest = { nav.navigate("manifest") }, onScan = { nav.navigate("scan") }) }
+                        composable("home") { HomeScreen(onManifest = { nav.navigate("manifest") }, onScan = { nav.navigate("scan") }, onResults = { nav.navigate("results") }) }
                         composable("manifest") { ManifestScreen() }
                         composable("scan") { ScanScreen() }
+                        composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }) }
+                        composable("unsafe") { UnsafeScreen() }
                     }
                 }
             }
@@ -72,7 +76,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, vm: HomeViewModel = hiltViewModel()) {
+private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, onResults: () -> Unit, vm: HomeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     LifecycleResumeEffect(Unit) { vm.refresh(); onPauseOrDispose { } }
@@ -95,5 +99,7 @@ private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, vm: HomeViewM
         Button(onClick = onManifest) { Text("Kelola manifest") }
         Text("3. Pindai", style = MaterialTheme.typography.titleMedium)
         Button(onClick = onScan, enabled = s.permissionOk) { Text("Buka pemindaian") }
+        Text("4. Hasil", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = onResults) { Text("Lihat hasil") }
     }
 }

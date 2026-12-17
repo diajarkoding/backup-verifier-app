@@ -158,13 +158,13 @@ class ScanEngine(
     private fun relPath(path: String) = path.removePrefix(root.path).trimStart('/')
 
     private fun unreadable(gen: Int, path: String, msg: String) = LocalFileEntity(
-        path = path, relPath = relPath(path), size = 0, lastModified = 0, partialHash = null, fullHash = null, fullHashedAt = null,
+        path = path, relPath = relPath(path), parentDir = relPath(path), size = 0, lastModified = 0, partialHash = null, fullHash = null, fullHashedAt = null,
         status = FileStatus.UNREADABLE, matchedManifestId = null, matchedRelPath = null, scanGen = gen, error = "direktori tidak terbaca: $msg",
     )
 
     private fun row(gen: Int, e: DirEntry, st: FileStatus, partial: ByteArray? = null, full: ByteArray? = null, fullAt: Long? = null, matched: String? = null, err: String? = null) =
         LocalFileEntity(
-            path = e.path, relPath = relPath(e.path), size = e.size, lastModified = e.lastModified, partialHash = partial, fullHash = full, fullHashedAt = fullAt,
+            path = e.path, relPath = relPath(e.path), parentDir = relPath(e.path).substringBeforeLast('/', ""), size = e.size, lastModified = e.lastModified, partialHash = partial, fullHash = full, fullHashedAt = fullAt,
             status = st, matchedManifestId = if (matched != null) manifestId else null, matchedRelPath = matched, scanGen = gen, error = err,
         )
 

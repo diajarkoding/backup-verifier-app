@@ -49,6 +49,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // skema Room hasil ekspor (core:data) dipakai MigrationTestHelper di androidTest
+    sourceSets.getByName("androidTest").assets.directories.add("${rootDir}/core/data/schemas")
 }
 
 composeCompiler {
@@ -78,6 +80,7 @@ dependencies {
     implementation(project(":core:work"))
     implementation(project(":feature:manifest"))
     implementation(project(":feature:scan"))
+    implementation(project(":feature:results"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
@@ -85,6 +88,8 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.room.runtime)
+    androidTestImplementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

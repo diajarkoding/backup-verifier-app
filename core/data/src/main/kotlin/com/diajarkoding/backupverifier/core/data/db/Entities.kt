@@ -1,5 +1,6 @@
 package com.diajarkoding.backupverifier.core.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -25,12 +26,14 @@ data class ManifestEntity(
 
 @Entity(
     tableName = "local_file",
-    indices = [Index(value = ["path"], unique = true), Index("size"), Index("status"), Index("scanGen")],
+    indices = [Index(value = ["path"], unique = true), Index("size"), Index("status"), Index("scanGen"), Index("parentDir")],
 )
 data class LocalFileEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val path: String,
     val relPath: String,
+    /** Folder induk relatif terhadap root storage ("" = root). Untuk baris UNREADABLE: folder yang gagal dibaca itu sendiri. */
+    @ColumnInfo(defaultValue = "''") val parentDir: String = "",
     val size: Long,
     val lastModified: Long,
     val partialHash: ByteArray?,
@@ -93,3 +96,19 @@ class ExistingFile(
     val status: FileStatus,
     val matchedRelPath: String?,
 )
+
+/** Baris ringkasan per (status, apakah lastModified >= cutoff). Dipetakan ke kategori oleh ResultRules, bukan di SQL. */
+data class StatusAgeCount(val status: FileStatus, val isRecent: Int, val n: Long, val bytes: Long)
+
+/** Satu folder di daftar Ringkasan. Pemisahan siap/baru memakai cutoff yang sama dengan kartu. */
+data class FolderRow(
+    val folder: String,
+    val readyFiles: Long, val readyBytes: Long,
+    val recentFiles: Long, val recentBytes: Long,
+    val probableFiles: Long, val probableBytes: Long,
+    val unsafeFiles: Long, val unsafeBytes: Long,
+    val totalFiles: Long, val totalBytes: Long,
+)
+
+data class UnsafeRow(val id: Long, val relPath: String, val size: Long, val lastModified: Long, val status: FileStatus)
+data class UnsafeExportRow(val id: Long, val relPath: String, val size: Long, val status: FileStatus)

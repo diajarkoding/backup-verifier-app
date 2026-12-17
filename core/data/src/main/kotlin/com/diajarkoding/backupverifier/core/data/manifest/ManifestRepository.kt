@@ -27,6 +27,12 @@ class ManifestRepository @Inject constructor(
 
     fun fileOf(m: ManifestEntity): File = File(dir, m.dbFileName)
 
+    /** Pembaca read-only manifest aktif (untuk label FR-28). null bila belum ada manifest. Penutup tanggung jawab pemanggil. */
+    suspend fun openActiveReader(): ManifestReader? {
+        val m = db.manifestDao().active() ?: return null
+        return ManifestReader(fileOf(m), m.partialSpec)
+    }
+
     /**
      * Satu-satunya jalur impor (picker, VIEW, SEND): salin stream ke file sementara internal sambil menghitung byte
      * (batal bila > 200 MB), validasi, lalu pindahkan. Manifest baru menggantikan yang lama dan menghapus hasil scan lama

@@ -1,11 +1,13 @@
 package com.diajarkoding.backupverifier.core.data.db
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.diajarkoding.backupverifier.core.model.DirState
+import com.diajarkoding.backupverifier.core.model.FileStatus
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -101,4 +103,39 @@ abstract class ScanDao {
 
     @Transaction
     open suspend fun clearAll() { clearFiles(); clearDirs(); clearSessions() }
+}
+
+@Dao
+interface ResultsDao {
+    /** Semua baris selain EXCLUDED jatuh ke tepat satu grup; kartu dihitung dari grup ini lewat ResultRules.categoryOf. */
+    @Query(
+        "SELECT status, CASE WHEN lastModified >= :cutoff THEN 1 ELSE 0 END AS isRecent, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes " +
+            "FROM local_file GROUP BY status, isRecent",
+    )
+    fun observeStatusAge(cutoff: Long): Flow<List<StatusAgeCount>>
+
+    @Query(
+        "SELECT parentDir AS folder, " +
+            "SUM(CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 1 ELSE 0 END) AS readyFiles, " +
+            "SUM(CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN size ELSE 0 END) AS readyBytes, " +
+            "SUM(CASE WHEN status = 'VERIFIED' AND lastModified >= :cutoff THEN 1 ELSE 0 END) AS recentFiles, " +
+            "SUM(CASE WHEN status = 'VERIFIED' AND lastModified >= :cutoff THEN size ELSE 0 END) AS recentBytes, " +
+            "SUM(CASE WHEN status IN ('PROBABLE_MATCH','SIZE_MATCH') THEN 1 ELSE 0 END) AS probableFiles, " +
+            "SUM(CASE WHEN status IN ('PROBABLE_MATCH','SIZE_MATCH') THEN size ELSE 0 END) AS probableBytes, " +
+            "SUM(CASE WHEN status IN ('NOT_IN_MANIFEST','MISMATCH','CHANGED_SINCE_HASH','UNREADABLE') THEN 1 ELSE 0 END) AS unsafeFiles, " +
+            "SUM(CASE WHEN status IN ('NOT_IN_MANIFEST','MISMATCH','CHANGED_SINCE_HASH','UNREADABLE') THEN size ELSE 0 END) AS unsafeBytes, " +
+            "COUNT(*) AS totalFiles, COALESCE(SUM(size), 0) AS totalBytes " +
+            "FROM local_file WHERE status <> 'EXCLUDED' GROUP BY parentDir ORDER BY totalBytes DESC, parentDir ASC",
+    )
+    fun folders(cutoff: Long): PagingSource<Int, FolderRow>
+
+    @Query("SELECT status, 0 AS isRecent, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE status IN (:statuses) GROUP BY status")
+    fun observeUnsafeCounts(statuses: List<FileStatus>): Flow<List<StatusAgeCount>>
+
+    @Query("SELECT id, relPath, size, lastModified, status FROM local_file WHERE status = :status ORDER BY size DESC, id ASC")
+    fun unsafeByStatus(status: FileStatus): PagingSource<Int, UnsafeRow>
+
+    /** Untuk ekspor CSV: keyset per id, tidak memuat semua baris sekaligus. */
+    @Query("SELECT id, relPath, size, status FROM local_file WHERE status IN (:statuses) AND id > :afterId ORDER BY id ASC LIMIT :limit")
+    suspend fun unsafeBatch(statuses: List<FileStatus>, afterId: Long, limit: Int): List<UnsafeExportRow>
 }

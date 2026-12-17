@@ -1,0 +1,55 @@
+package com.diajarkoding.backupverifier.feature.results
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
+import com.diajarkoding.backupverifier.core.data.SettingsRepository
+import com.diajarkoding.backupverifier.core.data.db.ResultsDao
+import com.diajarkoding.backupverifier.core.data.db.ScanDao
+import com.diajarkoding.backupverifier.core.model.ResultRules
+import com.diajarkoding.backupverifier.core.model.ScanSessionState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class ResultsViewModel @Inject constructor(
+    private val dao: ResultsDao,
+    scanDao: ScanDao,
+    private val settings: SettingsRepository,
+) : ViewModel() {
+
+    /** Satu cutoff per nilai N; kartu dan daftar folder memakai nilai yang sama persis. */
+    private val days: StateFlow<Int> = settings.newFileDays.stateIn(viewModelScope, SharingStarted.Eagerly, ResultRules.DEFAULT_NEW_FILE_DAYS)
+    private val cutoff: Flow<Pair<Int, Long>> = days.map { it to ResultRules.cutoff(System.currentTimeMillis(), it) }
+
+    val summary: StateFlow<SummaryUi> = cutoff.flatMapLatest { (d, c) ->
+        combine(dao.observeStatusAge(c), scanDao.observeLatestSession()) { rows, session ->
+            val banner = when {
+                session == null && rows.isEmpty() -> "Belum ada hasil. Impor manifest lalu jalankan pemindaian."
+                session != null && session.state != ScanSessionState.FINISHED -> "Pemindaian belum selesai: angka masih sementara."
+                else -> null
+            }
+            buildSummary(rows, c, d, banner)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SummaryUi())
+
+    val folders: Flow<PagingData<FolderUi>> = cutoff.flatMapLatest { (_, c) ->
+        Pager(PagingConfig(pageSize = 40, enablePlaceholders = false)) { dao.folders(c) }.flow
+    }.map { page -> page.map(::folderUi) }.cachedIn(viewModelScope)
+
+    fun setDays(d: Int) { viewModelScope.launch { settings.setNewFileDays(d) } }
+}
