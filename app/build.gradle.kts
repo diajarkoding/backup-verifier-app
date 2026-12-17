@@ -81,6 +81,9 @@ dependencies {
     implementation(project(":feature:manifest"))
     implementation(project(":feature:scan"))
     implementation(project(":feature:results"))
+    implementation(project(":feature:delete"))
+    implementation(project(":feature:trash"))
+    implementation(project(":feature:log"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 

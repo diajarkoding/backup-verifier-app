@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -32,7 +33,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
+import com.diajarkoding.backupverifier.feature.delete.DeleteScreen
+import com.diajarkoding.backupverifier.feature.log.LogScreen
 import com.diajarkoding.backupverifier.feature.results.ResultsScreen
+import com.diajarkoding.backupverifier.feature.trash.TrashScreen
 import com.diajarkoding.backupverifier.feature.results.UnsafeScreen
 import com.diajarkoding.backupverifier.feature.scan.ScanScreen
 import com.diajarkoding.backupverifier.ui.theme.BackupVerifierTheme
@@ -49,11 +53,14 @@ class MainActivity : ComponentActivity() {
                 val nav = rememberNavController()
                 Scaffold(Modifier.fillMaxSize()) { pad ->
                     NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
-                        composable("home") { HomeScreen(onManifest = { nav.navigate("manifest") }, onScan = { nav.navigate("scan") }, onResults = { nav.navigate("results") }) }
+                        composable("home") { HomeScreen(onManifest = { nav.navigate("manifest") }, onScan = { nav.navigate("scan") }, onResults = { nav.navigate("results") }, onDelete = { nav.navigate("delete") }, onTrash = { nav.navigate("trash") }, onLog = { nav.navigate("log") }) }
                         composable("manifest") { ManifestScreen() }
                         composable("scan") { ScanScreen() }
                         composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }) }
                         composable("unsafe") { UnsafeScreen() }
+                        composable("delete") { DeleteScreen() }
+                        composable("trash") { TrashScreen() }
+                        composable("log") { LogScreen() }
                     }
                 }
             }
@@ -76,7 +83,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, onResults: () -> Unit, vm: HomeViewModel = hiltViewModel()) {
+private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, onResults: () -> Unit, onDelete: () -> Unit, onTrash: () -> Unit, onLog: () -> Unit, vm: HomeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     LifecycleResumeEffect(Unit) { vm.refresh(); onPauseOrDispose { } }
@@ -101,5 +108,11 @@ private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, onResults: ()
         Button(onClick = onScan, enabled = s.permissionOk) { Text("Buka pemindaian") }
         Text("4. Hasil", style = MaterialTheme.typography.titleMedium)
         Button(onClick = onResults) { Text("Lihat hasil") }
+        Text("5. Verifikasi & hapus", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = onDelete) { Text("Verifikasi & hapus") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onTrash) { Text("Sampah") }
+            OutlinedButton(onClick = onLog) { Text("Riwayat") }
+        }
     }
 }

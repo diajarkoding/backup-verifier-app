@@ -291,4 +291,20 @@ class DeleteFlowTest {
         val r = executor().executeSession("s1", acc, null, true, 0)
         assertEquals(2, r.ok); assertTrue(diff.exists() && recent.exists()); other.delete()
     }
+
+    @Test fun riwayat_csv_baris_sama_dengan_log_dan_path_aneh_selamat() = run {
+        val a = makeFile("H/a, \"b\".bin", 3000); val b = makeFile("H/c.bin", 3000); register(a); register(b)
+        val acc = manifestOf(a, b); stage3(acc, "s1"); executor().executeSession("s1", acc, null, true, 0)
+        trash().restoreAll()
+        val out = java.io.ByteArrayOutputStream()
+        val n = com.diajarkoding.backupverifier.core.data.HistoryCsvExporter(db.deleteDao()).export(out, pageSize = 2)
+        val all = logs()
+        assertEquals(all.size, n); assertEquals(4, n) // 2 TRASH + 2 RESTORE
+        val rows = parseCsv(String(out.toByteArray(), Charsets.UTF_8))
+        assertEquals(all.size + 1, rows.size)
+        assertEquals("waktu_utc", rows[0][0])
+        assertEquals(all.map { it.originalPath }.toSet(), rows.drop(1).map { it[3] }.toSet())
+        assertTrue(rows.drop(1).any { it[3].contains("a, \"b\"") })
+        assertEquals(all.map { it.sha256.joinToString("") { x -> "%02x".format(x) } }.toSet(), rows.drop(1).map { it[6] }.toSet())
+    }
 }
