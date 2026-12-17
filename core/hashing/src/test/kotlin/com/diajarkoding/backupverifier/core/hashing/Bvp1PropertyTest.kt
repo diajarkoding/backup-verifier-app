@@ -8,6 +8,7 @@ import java.io.File
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -22,7 +23,7 @@ class Bvp1PropertyTest {
     private fun fullOf(f: File, p: PartialResult) = p.full ?: hasher.full(f)
 
     @Test fun `ubah 1 byte di posisi acak tidak pernah menghasilkan SHA-256 penuh yang sama`() = runBlocking<Unit> {
-        checkAll(iterations, Arb.int(1..120_000), Arb.long()) { size, seed ->
+        val ctx = checkAll(iterations, Arb.int(1..120_000), Arb.long()) { size, seed ->
             val rnd = Random(seed)
             val data = rnd.nextBytes(size)
             val a = write("a", data)
@@ -32,10 +33,11 @@ class Bvp1PropertyTest {
             val fa = fullOf(a, hasher.partial(a)); val fb = fullOf(b, hasher.partial(b))
             assertFalse("size=$size pos=$pos", fa.contentEquals(fb))
         }
+        assertEquals(iterations, ctx.attempts())
     }
 
     @Test fun `salin atau rename selalu menghasilkan PF dan hash yang sama`() = runBlocking<Unit> {
-        checkAll(iterations, Arb.int(1..120_000), Arb.long()) { size, seed ->
+        val ctx = checkAll(iterations, Arb.int(1..120_000), Arb.long()) { size, seed ->
             val data = Random(seed).nextBytes(size)
             val a = write("orig.bin", data)
             val moved = File(tmp.newFolder(), "nama_baru.dat")
@@ -47,5 +49,6 @@ class Bvp1PropertyTest {
             assertArrayEquals(RefImpl.partial(data), p1.partial)
             renamed.delete(); moved.delete()
         }
+        assertEquals(iterations, ctx.attempts())
     }
 }
