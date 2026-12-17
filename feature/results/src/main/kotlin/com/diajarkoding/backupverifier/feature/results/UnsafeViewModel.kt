@@ -59,7 +59,7 @@ class UnsafeViewModel @Inject constructor(
             }.toImmutableList(),
             selected = sel, exporting = u.first, message = u.second,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UnsafeUi(emptyList<ReasonTab>().toImmutableList(), UnsafeReason.NOT_IN_MANIFEST))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UnsafeUi(initialTabs(), UnsafeReason.NOT_IN_MANIFEST))
 
     private val readerLock = Mutex()
     private var reader: ManifestReader? = null
@@ -107,6 +107,8 @@ class UnsafeViewModel @Inject constructor(
     }
 
     override fun onCleared() { reader?.close() }
+
+    private fun initialTabs() = UnsafeReason.entries.map { ReasonTab(it, title(it), "0", 0) }.toImmutableList()
 
     private fun title(r: UnsafeReason) = when (r) {
         UnsafeReason.NOT_IN_MANIFEST -> "Tidak ada di backup"

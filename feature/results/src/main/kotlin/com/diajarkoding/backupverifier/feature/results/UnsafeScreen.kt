@@ -23,6 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import com.diajarkoding.backupverifier.core.model.UnsafeReason
+import kotlinx.collections.immutable.ImmutableList
 
 @Composable
 fun UnsafeScreen(vm: UnsafeViewModel = hiltViewModel()) {
@@ -31,11 +33,7 @@ fun UnsafeScreen(vm: UnsafeViewModel = hiltViewModel()) {
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.export(uri) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Belum aman", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
-        PrimaryScrollableTabRow(selectedTabIndex = s.tabs.indexOfFirst { it.reason == s.selected }.coerceAtLeast(0)) {
-            s.tabs.forEach { t ->
-                Tab(selected = t.reason == s.selected, onClick = { vm.select(t.reason) }, text = { Text("${t.title} (${t.countText})") })
-            }
-        }
+        ReasonTabs(s.tabs, s.selected, vm::select)
         Button(
             onClick = { create.launch("belum-aman.csv") }, enabled = !s.exporting && s.tabs.any { it.count > 0 },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -51,6 +49,17 @@ fun UnsafeScreen(vm: UnsafeViewModel = hiltViewModel()) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Dipisah agar bisa diuji sendiri: PrimaryScrollableTabRow crash (IndexOutOfBounds) bila tab kosong, jadi tidak dirender saat kosong. */
+@Composable
+fun ReasonTabs(tabs: ImmutableList<ReasonTab>, selected: UnsafeReason, onSelect: (UnsafeReason) -> Unit) {
+    if (tabs.isEmpty()) return
+    PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.reason == selected }.coerceAtLeast(0)) {
+        tabs.forEach { t ->
+            Tab(selected = t.reason == selected, onClick = { onSelect(t.reason) }, text = { Text("${t.title} (${t.countText})") })
         }
     }
 }
