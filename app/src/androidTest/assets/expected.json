@@ -1,0 +1,21 @@
+{
+ ".hidden/secret.bin": "ABSENT",
+ "Android/data/app.bin": "ABSENT",
+ "dup/copy1.bin": "PROBABLE_MATCH",
+ "dup/copy2.bin": "PROBABLE_MATCH",
+ "dup/s1.bin": "VERIFIED",
+ "dup/s2.bin": "VERIFIED",
+ "edit_head.bin": "NOT_IN_MANIFEST",
+ "edit_outside.bin": "PROBABLE_MATCH",
+ "exact_48k.bin": "VERIFIED",
+ "large_renamed.jpg": "PROBABLE_MATCH",
+ "not_in_backup.bin": "NOT_IN_MANIFEST",
+ "over_48k.bin": "PROBABLE_MATCH",
+ "recent.bin": "CHANGED_SINCE_HASH",
+ "small_edited.bin": "NOT_IN_MANIFEST",
+ "small_renamed.dat": "VERIFIED",
+ "truncated.bin": "NOT_IN_MANIFEST",
+ "x/moved_large.bin": "PROBABLE_MATCH",
+ "x/moved_small.bin": "VERIFIED",
+ "zero.bin": "EXCLUDED"
+}

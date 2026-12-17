@@ -1,0 +1,135 @@
+[
+ {
+  "rel": "small_renamed.dat",
+  "seed": 100,
+  "size": 30000,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "large_renamed.jpg",
+  "seed": 1,
+  "size": 1048576,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "x/moved_large.bin",
+  "seed": 2,
+  "size": 1048576,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "x/moved_small.bin",
+  "seed": 101,
+  "size": 30000,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "edit_head.bin",
+  "seed": 3,
+  "size": 1048576,
+  "flip": 100,
+  "append": ""
+ },
+ {
+  "rel": "edit_outside.bin",
+  "seed": 4,
+  "size": 1048576,
+  "flip": 300000,
+  "append": ""
+ },
+ {
+  "rel": "truncated.bin",
+  "seed": 5,
+  "size": 948576,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "dup/copy1.bin",
+  "seed": 1,
+  "size": 1048576,
+  "flip": null,
+  "append": "x"
+ },
+ {
+  "rel": "dup/copy2.bin",
+  "seed": 1,
+  "size": 1048576,
+  "flip": null,
+  "append": "x"
+ },
+ {
+  "rel": "dup/s1.bin",
+  "seed": 102,
+  "size": 30000,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "dup/s2.bin",
+  "seed": 102,
+  "size": 30000,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "zero.bin",
+  "seed": 0,
+  "size": 0,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "exact_48k.bin",
+  "seed": 7,
+  "size": 49152,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "over_48k.bin",
+  "seed": 8,
+  "size": 49153,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "small_edited.bin",
+  "seed": 103,
+  "size": 30000,
+  "flip": 12345,
+  "append": ""
+ },
+ {
+  "rel": "not_in_backup.bin",
+  "seed": 12,
+  "size": 777777,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "recent.bin",
+  "seed": 11,
+  "size": 20000,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": ".hidden/secret.bin",
+  "seed": 9,
+  "size": 1048576,
+  "flip": null,
+  "append": ""
+ },
+ {
+  "rel": "Android/data/app.bin",
+  "seed": 10,
+  "size": 1048576,
+  "flip": null,
+  "append": ""
+ }
+]
