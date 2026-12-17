@@ -18,4 +18,12 @@ kotlin {
 
 dependencies {
     testImplementation(libs.junit)
+    testImplementation(libs.kotest.property)
+    testImplementation(libs.kotlinx.coroutines.core)
+}
+
+tasks.test {
+    // Iterasi property test: ./gradlew :core:hashing:test -Dbv.iterations=1000000 (CI malam)
+    System.getProperty("bv.iterations")?.let { systemProperty("bv.iterations", it) }
+    testLogging { events("passed", "failed", "skipped"); showStandardStreams = false }
 }
