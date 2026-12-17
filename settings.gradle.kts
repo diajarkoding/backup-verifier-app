@@ -24,4 +24,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "Backup Verifier"
 include(":app")
+include(
+    ":core:model", ":core:hashing", ":core:storage", ":core:data", ":core:work",
+    ":feature:manifest", ":feature:scan", ":feature:results", ":feature:delete", ":feature:trash", ":feature:log",
+    ":baselineprofile", ":benchmark",
+)
  

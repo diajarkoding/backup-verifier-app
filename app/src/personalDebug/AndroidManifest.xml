@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Layar Diagnostik F0: hanya build personalDebug. Ikon peluncur sendiri supaya main tidak mereferensikan kelas debug.
+         Jalankan juga lewat: adb shell am start -n com.diajarkoding.backupverifier/.diagnostics.DiagnosticsActivity -->
+    <application>
+        <activity
+            android:name=".diagnostics.DiagnosticsActivity"
+            android:exported="true"
+            android:label="BV Diagnostik"
+            android:theme="@style/Theme.BackupVerifier">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
