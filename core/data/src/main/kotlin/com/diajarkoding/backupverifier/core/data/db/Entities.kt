@@ -46,7 +46,7 @@ data class LocalFileEntity(
     val error: String?,
 )
 
-@Entity(tableName = "deletion_log", indices = [Index("batchId")])
+@Entity(tableName = "deletion_log", indices = [Index("batchId"), Index("trashPath")])
 data class DeletionLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val batchId: String,
@@ -112,3 +112,22 @@ data class FolderRow(
 
 data class UnsafeRow(val id: Long, val relPath: String, val size: Long, val lastModified: Long, val status: FileStatus)
 data class UnsafeExportRow(val id: Long, val relPath: String, val size: Long, val status: FileStatus)
+
+/**
+ * Bukti verifikasi penuh DALAM SESI HAPUS (aturan 4.9 no. 1). Sengaja terpisah dari local_file.fullHash/fullHashedAt:
+ * yang terakhir juga diisi scan tahap 2 untuk file kecil dan tidak boleh dianggap "hash ulang di sesi hapus yang sama".
+ */
+@Entity(tableName = "verification", primaryKeys = ["sessionId", "path"])
+data class VerificationEntity(
+    val sessionId: String,
+    val path: String,
+    val size: Long,
+    val lastModified: Long,
+    val sha256: ByteArray,
+    val manifestId: Long,
+    val manifestRelPath: String,
+    val hashedAt: Long,
+)
+
+data class Stage3Candidate(val id: Long, val path: String, val relPath: String, val size: Long, val lastModified: Long)
+data class CountBytes(val n: Long, val bytes: Long)

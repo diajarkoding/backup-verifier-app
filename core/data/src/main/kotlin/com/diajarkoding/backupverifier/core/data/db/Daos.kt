@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.diajarkoding.backupverifier.core.model.DeleteOutcome
 import com.diajarkoding.backupverifier.core.model.DirState
 import com.diajarkoding.backupverifier.core.model.FileStatus
 import kotlinx.coroutines.flow.Flow
@@ -141,4 +142,84 @@ interface ResultsDao {
     /** Untuk ekspor CSV: keyset per id, tidak memuat semua baris sekaligus. */
     @Query("SELECT id, relPath, size, status FROM local_file WHERE status IN (:statuses) AND id > :afterId ORDER BY id ASC LIMIT :limit")
     suspend fun unsafeBatch(statuses: List<FileStatus>, afterId: Long, limit: Int): List<UnsafeExportRow>
+}
+
+@Dao
+interface DeleteDao {
+    // ---- deletion_log
+    @Insert suspend fun insertLog(e: DeletionLogEntity): Long
+
+    @Query("UPDATE deletion_log SET outcome = :outcome, completedAt = :at, error = :error WHERE id = :id")
+    suspend fun finishLog(id: Long, outcome: DeleteOutcome, at: Long, error: String?)
+
+    @Query("SELECT * FROM deletion_log WHERE outcome = 'PENDING' ORDER BY id ASC")
+    suspend fun pendingLogs(): List<DeletionLogEntity>
+
+    @Query("SELECT * FROM deletion_log WHERE id = :id")
+    suspend fun log(id: Long): DeletionLogEntity?
+
+    @Query("SELECT * FROM deletion_log ORDER BY id DESC")
+    fun history(): PagingSource<Int, DeletionLogEntity>
+
+    @Query("SELECT * FROM deletion_log WHERE id > :afterId ORDER BY id ASC LIMIT :limit")
+    suspend fun historyBatch(afterId: Long, limit: Int): List<DeletionLogEntity>
+
+    /** Isi sampah: baris TRASH yang OK dan belum diikuti RESTORE/DELETE_PERMANENT yang OK untuk trashPath yang sama. */
+    @Query(
+        "SELECT * FROM deletion_log t WHERE t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id) " +
+            "ORDER BY t.id DESC",
+    )
+    fun trashItems(): PagingSource<Int, DeletionLogEntity>
+
+    @Query(
+        "SELECT * FROM deletion_log t WHERE t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND t.id > :afterId AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id) " +
+            "ORDER BY t.id ASC LIMIT :limit",
+    )
+    suspend fun trashBatch(afterId: Long, limit: Int): List<DeletionLogEntity>
+
+    @Query(
+        "SELECT COUNT(*) AS n, COALESCE(SUM(t.size), 0) AS bytes FROM deletion_log t WHERE t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id)",
+    )
+    fun observeTrashCount(): Flow<CountBytes>
+
+    // ---- verification
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertVerification(v: VerificationEntity)
+
+    @Query("SELECT * FROM verification WHERE sessionId = :session AND path = :path")
+    suspend fun verification(session: String, path: String): VerificationEntity?
+
+    @Query("DELETE FROM verification WHERE sessionId <> :keep") suspend fun dropOtherSessions(keep: String)
+
+    @Query("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM verification WHERE sessionId = :session AND lastModified < :cutoff")
+    fun observeVerifiedOld(session: String, cutoff: Long): Flow<CountBytes>
+
+    @Query("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM verification WHERE sessionId = :session AND lastModified >= :cutoff")
+    fun observeVerifiedRecent(session: String, cutoff: Long): Flow<CountBytes>
+
+    @Query("SELECT * FROM verification WHERE sessionId = :session AND path > :afterPath AND (:includeRecent = 1 OR lastModified < :cutoff) ORDER BY path ASC LIMIT :limit")
+    suspend fun verifiedBatch(session: String, afterPath: String, includeRecent: Int, cutoff: Long, limit: Int): List<VerificationEntity>
+
+    @Query("SELECT path FROM verification WHERE sessionId = :session ORDER BY path ASC LIMIT :limit")
+    suspend fun verifiedSample(session: String, limit: Int): List<String>
+
+    // ---- local_file (tahap 3 dan sesudah aksi)
+    @Query(
+        "SELECT id, path, relPath, size, lastModified FROM local_file WHERE id > :afterId AND status IN ('PROBABLE_MATCH','VERIFIED') " +
+            "AND (:includeRecent = 1 OR lastModified < :cutoff) AND (:folder IS NULL OR parentDir = :folder) ORDER BY id ASC LIMIT :limit",
+    )
+    suspend fun stage3Batch(afterId: Long, includeRecent: Int, cutoff: Long, folder: String?, limit: Int): List<Stage3Candidate>
+
+    @Query(
+        "SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE status IN ('PROBABLE_MATCH','VERIFIED') " +
+            "AND (:includeRecent = 1 OR lastModified < :cutoff) AND (:folder IS NULL OR parentDir = :folder)",
+    )
+    suspend fun stage3Scope(includeRecent: Int, cutoff: Long, folder: String?): CountBytes
+
+    @Query("UPDATE local_file SET status = :status, fullHash = :full, fullHashedAt = :at, matchedRelPath = :rel, matchedManifestId = :mid, error = :error WHERE path = :path")
+    suspend fun updateStage3(path: String, status: FileStatus, full: ByteArray?, at: Long?, rel: String?, mid: Long?, error: String?)
+
+    @Query("DELETE FROM local_file WHERE path = :path") suspend fun deleteLocalByPath(path: String)
 }

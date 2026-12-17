@@ -20,9 +20,10 @@ object DataModule {
         androidx.datastore.preferences.core.PreferenceDataStoreFactory.create { java.io.File(ctx.filesDir, "datastore/settings.preferences_pb") }
 
     @Provides @Singleton
-    fun db(@ApplicationContext ctx: Context): AppDb = Room.databaseBuilder(ctx, AppDb::class.java, "backup_verifier.db").addMigrations(com.diajarkoding.backupverifier.core.data.db.MIGRATION_1_2).build()
+    fun db(@ApplicationContext ctx: Context): AppDb = Room.databaseBuilder(ctx, AppDb::class.java, "backup_verifier.db").addMigrations(com.diajarkoding.backupverifier.core.data.db.MIGRATION_1_2, com.diajarkoding.backupverifier.core.data.db.MIGRATION_2_3).build()
 
     @Provides fun manifestDao(db: AppDb): ManifestDao = db.manifestDao()
     @Provides fun resultsDao(db: AppDb): com.diajarkoding.backupverifier.core.data.db.ResultsDao = db.resultsDao()
+    @Provides fun deleteDao(db: AppDb): com.diajarkoding.backupverifier.core.data.db.DeleteDao = db.deleteDao()
     @Provides fun scanDao(db: AppDb): ScanDao = db.scanDao()
 }

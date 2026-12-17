@@ -17,6 +17,7 @@ class ScanRunner @Inject constructor(
     private val manifests: ManifestRepository,
     private val dao: ScanDao,
     private val status: ScanStatusHolder,
+    private val lock: com.diajarkoding.backupverifier.core.data.delete.OperationLock,
 ) {
     /** Prasyarat keselamatan (prompt 4.2). Mengembalikan pesan kesalahan atau null bila siap. */
     fun precondition(): String? {
@@ -32,11 +33,16 @@ class ScanRunner @Inject constructor(
     suspend fun run(beforeDir: (suspend (String) -> Unit)? = null): Boolean {
         precondition()?.let { msg -> status.update { it.copy(error = msg, running = false) }; throw IllegalStateException(msg) }
         val m = manifests.active() ?: "Belum ada manifest. Impor manifest dulu.".let { msg -> status.update { it.copy(error = msg) }; throw IllegalStateException(msg) }
+        if (!lock.tryAcquire(com.diajarkoding.backupverifier.core.data.delete.Operation.SCAN)) {
+            val msg = "Tidak bisa memindai: ${lock.current.value?.label ?: "operasi lain"} sedang berjalan."
+            status.update { it.copy(error = msg, running = false) }
+            throw IllegalStateException(msg)
+        }
         val reader = ManifestReader(manifests.fileOf(m), m.partialSpec)
         try {
             val engine = ScanEngine(dao, reader, m.id, Environment.getExternalStorageDirectory(), ThrottleController(ctx), status)
             engine.beforeDir = beforeDir
             return engine.run()
-        } finally { reader.close() }
+        } finally { reader.close(); lock.release(com.diajarkoding.backupverifier.core.data.delete.Operation.SCAN) }
     }
 }
