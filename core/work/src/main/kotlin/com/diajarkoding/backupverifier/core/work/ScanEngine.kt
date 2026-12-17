@@ -101,13 +101,15 @@ class ScanEngine(
     }
 
     private suspend fun report(sessionId: Long) {
-        var lastBytes = bytesRead.get(); var lastT = System.nanoTime()
+        var lastBytes = bytesRead.get(); var lastT = System.nanoTime(); var ticks = 0
         while (true) {
             delay(250)
             val b = bytesRead.get(); val t = System.nanoTime()
             val mbps = (b - lastBytes) / 1e6 / ((t - lastT) / 1e9)
             lastBytes = b; lastT = t
             status.update { it.copy(filesSeen = filesSeen.get(), bytesRead = b, mbps = mbps, thermal = throttle.thermalLabel) }
+            // simpan progres tiap ~2 dtk agar tetap benar setelah proses mati
+            if (++ticks % 8 == 0) dao.updateSession(sessionId, ScanSessionState.RUNNING, filesSeen.get(), b)
         }
     }
 
