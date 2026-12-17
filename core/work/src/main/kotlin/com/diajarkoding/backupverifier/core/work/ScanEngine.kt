@@ -128,8 +128,18 @@ class ScanEngine(
         }
     }
 
+    /**
+     * Klaim satu direktori PENDING. Daftar PENDING dibaca sebelum `inFlight.add`, padahal worker lain bisa menandai direktori
+     * itu DONE dan melepas `inFlight` di antara keduanya (commit DONE selalu mendahului `inFlight.remove`). Karena itu setelah
+     * `add` berhasil, status dibaca ulang: bila sudah bukan PENDING, klaim dilepas dan dilewati.
+     */
     private suspend fun claim(gen: Int): String? = claimLock.withLock {
-        dao.pendingDirs(gen, 32).firstOrNull { inFlight.add(it) }
+        for (d in dao.pendingDirs(gen, 32)) {
+            if (!inFlight.add(d)) continue
+            if (dao.isPending(gen, d) > 0) return@withLock d
+            inFlight.remove(d)
+        }
+        null
     }
 
     private suspend fun processDir(gen: Int, dirPath: String) {

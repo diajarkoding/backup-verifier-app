@@ -47,6 +47,9 @@ abstract class ScanDao {
     @Query("SELECT path FROM dir_state WHERE scanGen = :gen AND state = 'PENDING' LIMIT :limit")
     abstract suspend fun pendingDirs(gen: Int, limit: Int): List<String>
 
+    @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen AND path = :path AND state = 'PENDING'")
+    abstract suspend fun isPending(gen: Int, path: String): Int
+
     @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen AND state = 'PENDING'")
     abstract suspend fun countPending(gen: Int): Int
 
