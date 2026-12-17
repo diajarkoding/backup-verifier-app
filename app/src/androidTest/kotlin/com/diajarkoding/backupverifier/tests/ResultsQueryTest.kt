@@ -124,12 +124,15 @@ class ResultsQueryTest {
         raw.version = 1
         raw.close()
 
-        val room = Room.databaseBuilder(inst.targetContext, AppDb::class.java, name).addMigrations(MIGRATION_1_2).build()
+        val room = Room.databaseBuilder(inst.targetContext, AppDb::class.java, name).addMigrations(MIGRATION_1_2, com.diajarkoding.backupverifier.core.data.db.MIGRATION_2_3).build()
         try {
             assertEquals(0, room.scanDao().allFiles().size)
             assertEquals(0, room.scanDao().doneDirs(1).size)
             room.scanDao().upsertFiles(listOf(LocalFileEntity(path = "/x", relPath = "x", size = 1, lastModified = 1, partialHash = null, fullHash = null, fullHashedAt = null, status = FileStatus.VERIFIED, matchedManifestId = null, matchedRelPath = null, scanGen = 1, error = null)))
             assertEquals("", room.scanDao().allFiles().single().parentDir)
+            // v3: tabel verification dan indeks trashPath ada dan bisa dipakai
+            assertEquals(0, room.deleteDao().verifiedBatch("s", "", 1, 0, 10).size)
+            assertEquals(0, room.deleteDao().trashBatch(0, 10).size)
         } finally { room.close(); inst.targetContext.deleteDatabase(name) }
     }
 }

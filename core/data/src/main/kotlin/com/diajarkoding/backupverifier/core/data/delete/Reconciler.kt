@@ -44,6 +44,8 @@ class Reconciler(private val dao: DeleteDao, private val clock: () -> Long = Sys
                 }
             }
             dao.finishLog(row.id, outcome, clock(), msg)
+            // file memang sudah pergi dari asalnya: buang baris scan-nya agar kartu tidak menghitung file yang tidak ada
+            if (outcome == DeleteOutcome.OK && row.method != DeleteMethod.RESTORE) dao.deleteLocalByPath(row.originalPath)
             if (outcome == DeleteOutcome.OK) ok++ else failed++
         }
         return Report(ok, failed)
