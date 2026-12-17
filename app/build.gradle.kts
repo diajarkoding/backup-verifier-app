@@ -6,13 +6,13 @@ plugins {
 android {
     namespace = "com.diajarkoding.backupverifier"
     compileSdk {
-        version = release(37)
+        version = release(36)
     }
 
     defaultConfig {
         applicationId = "com.diajarkoding.backupverifier"
-        minSdk = 24
-        targetSdk = 37
+        minSdk = 29
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
