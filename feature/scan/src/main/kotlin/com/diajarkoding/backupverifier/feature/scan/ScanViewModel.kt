@@ -52,11 +52,18 @@ class ScanViewModel @Inject constructor(
     live: ScanStatusHolder,
 ) : ViewModel() {
 
-    private val dirs: Flow<Pair<Int, Int>> = dao.observeLatestSession().flatMapLatest { s ->
-        if (s == null) flowOf(0 to 0) else combine(dao.observeDirsDone(s.scanGen), dao.observeDirsTotal(s.scanGen)) { d, t -> d to t }
+    /** (scanGen, selesai, total). Membawa gen supaya pasangan basi milik sesi sebelumnya tidak dipakai untuk sesi baru. */
+    private val dirs: Flow<Triple<Int, Int, Int>> = dao.observeLatestSession().flatMapLatest { s ->
+        if (s == null) flowOf(Triple(-1, 0, 0)) else combine(dao.observeDirsDone(s.scanGen), dao.observeDirsTotal(s.scanGen)) { d, t -> Triple(s.scanGen, d, t) }
     }
 
-    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary(), dirs) { l, s, sum, (dDone, dTotal) ->
+    private val monotonic = MonotonicFraction()
+
+    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary(), dirs) { l, s, sum, (dGen, dDone0, dTotal0) ->
+        // Pasangan folder dari sesi lain (sesaat setelah sesi baru dimulai) dianggap belum ada.
+        val fresh = s != null && dGen == s.scanGen
+        val dDone = if (fresh) dDone0 else 0
+        val dTotal = if (fresh) dTotal0 else 0
         val st = when {
             l.running -> "Memindai…"
             s == null -> "Belum pernah dipindai"
@@ -66,7 +73,9 @@ class ScanViewModel @Inject constructor(
         }
         val files = if (l.running) l.filesSeen else s?.filesSeen ?: l.filesSeen
         val bytes = if (l.running) l.bytesRead else s?.bytesRead ?: l.bytesRead
-        val frac = if (dTotal > 0 && (l.running || s?.state == ScanSessionState.FINISHED)) (dDone.toFloat() / dTotal).coerceIn(0f, 1f) else null
+        val raw = if (dTotal > 0 && (l.running || s?.state == ScanSessionState.FINISHED)) (dDone.toFloat() / dTotal).coerceIn(0f, 1f) else null
+        // Total folder bertambah selama folder baru ditemukan, jadi rasio mentah bisa mundur; tampilkan yang tidak pernah turun.
+        val frac = monotonic.next(s?.scanGen, raw)
         val eta = if (l.running && frac != null && frac > 0.02f && s != null) {
             val elapsed = System.currentTimeMillis() - s.startedAt
             val remainMin = (elapsed * (1 - frac) / frac / 60_000).toLong()
@@ -95,5 +104,21 @@ class ScanViewModel @Inject constructor(
         FileStatus.CHANGED_SINCE_HASH -> "Ditunda / berubah"
         FileStatus.UNREADABLE -> "Tidak terbaca"
         FileStatus.EXCLUDED -> "Dikecualikan (0 byte)"
+    }
+}
+
+/**
+ * Progres pindai tidak boleh mundur di layar. Dalam satu sesi (kunci = scanGen) nilai yang ditampilkan adalah
+ * maksimum nilai mentah sejauh ini; sesi baru memulai dari nol. Nilai null (belum ada data) tidak menghapus riwayat.
+ */
+internal class MonotonicFraction {
+    private var key: Int? = null
+    private var best = 0f
+
+    fun next(sessionKey: Int?, raw: Float?): Float? {
+        if (sessionKey != key) { key = sessionKey; best = 0f }
+        if (raw == null) return null
+        if (raw > best) best = raw
+        return best
     }
 }
