@@ -53,7 +53,7 @@ fun ResultScreen(onHome: () -> Unit, onTrash: () -> Unit, onHistory: () -> Unit,
                 }
                 Text(head, style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    if (s.permanent) "File sudah dihapus permanen." else "Ruang ${s.okBytesText} baru benar-benar bebas setelah Sampah dikosongkan.",
+                    if (s.undone) "File dikembalikan ke lokasi asalnya." else if (s.permanent) "File sudah dihapus permanen." else "Ruang ${s.okBytesText} baru benar-benar bebas setelah Sampah dikosongkan.",
                     style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 SectionCard {

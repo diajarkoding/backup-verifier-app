@@ -87,13 +87,13 @@ class ScanViewModel @Inject constructor(
     fun pause() = controller.pause()
 
     private fun label(s: FileStatus) = when (s) {
-        FileStatus.VERIFIED -> "VERIFIED (file kecil, cocok penuh)"
-        FileStatus.PROBABLE_MATCH -> "PROBABLE_MATCH (kemungkinan cocok)"
-        FileStatus.NOT_IN_MANIFEST -> "NOT_IN_MANIFEST (belum ada di backup)"
-        FileStatus.SIZE_MATCH -> "SIZE_MATCH"
-        FileStatus.MISMATCH -> "MISMATCH"
-        FileStatus.CHANGED_SINCE_HASH -> "CHANGED_SINCE_HASH (ditunda/berubah)"
-        FileStatus.UNREADABLE -> "UNREADABLE (tidak terbaca)"
-        FileStatus.EXCLUDED -> "EXCLUDED (0 byte)"
+        FileStatus.VERIFIED -> "Cocok penuh (file kecil)"
+        FileStatus.PROBABLE_MATCH -> "Kemungkinan cocok"
+        FileStatus.NOT_IN_MANIFEST -> "Belum ada di backup"
+        FileStatus.SIZE_MATCH -> "Ukuran sama saja"
+        FileStatus.MISMATCH -> "Isi berbeda"
+        FileStatus.CHANGED_SINCE_HASH -> "Ditunda / berubah"
+        FileStatus.UNREADABLE -> "Tidak terbaca"
+        FileStatus.EXCLUDED -> "Dikecualikan (0 byte)"
     }
 }

@@ -81,7 +81,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handle(intent)
+        // Hanya saat peluncuran pertama: setelah recreate (rotasi, ubah font/tema) intent yang sama TIDAK boleh diimpor ulang.
+        if (savedInstanceState == null) handle(intent)
         setContent {
             val sv: SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             val st by sv.state.collectAsStateWithLifecycle()
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
     val h by home.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) { home.refresh(); onPauseOrDispose { } }
+    if (!h.loaded) { Scaffold(Modifier.fillMaxSize()) { }; return }
     if (h.legacyBlocked) {
         Scaffold(Modifier.fillMaxSize()) { pad -> LegacyBlocked(Modifier.padding(pad)) }
         return
@@ -119,6 +121,8 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         return
     }
     val nav = rememberNavController()
+    // Titik awal ditentukan sekali; mengimpor manifest tidak boleh memindahkan pengguna dari layar Manifest.
+    val start = androidx.compose.runtime.remember { if (h.hasManifest) "results" else "manifest" }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val isTop = TOP.any { it.route == route }
@@ -127,6 +131,9 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         launchSingleTop = true
         restoreState = true
     }
+    // Dari layar non-tab (mis. Hasil): buang layar di atas Ringkasan, JANGAN simpan state-nya (kalau disimpan, tab Ringkasan
+    // nanti memulihkan layar Hasil itu).
+    fun go(r: String) = nav.navigate(r) { popUpTo("results"); launchSingleTop = true }
     Scaffold(
         Modifier.fillMaxSize(),
         topBar = {
@@ -137,9 +144,17 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
             )
         },
         bottomBar = {
-            if (isTop) NavigationBar {
-                TOP.forEach { d ->
-                    NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Icon(d.icon, contentDescription = null) }, label = { Text(d.label) })
+            if (isTop) {
+                // Label tab tidak boleh pecah di font 200%: batasi skala font bar ini saja (isi layar tetap mengikuti pengaturan).
+                val d0 = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, fontScale = d0.fontScale.coerceAtMost(1.15f)),
+                ) {
+                    NavigationBar {
+                        TOP.forEach { d ->
+                            NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Icon(d.icon, contentDescription = null) }, label = { Text(d.label, maxLines = 1) })
+                        }
+                    }
                 }
             }
         },
@@ -147,13 +162,13 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         val m = Modifier.padding(pad)
         // Tanpa animasi dekoratif: fade 150 ms saja (UI_UX_PLAN §5, reduce motion).
         NavHost(
-            nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier,
+            nav, startDestination = start, modifier = Modifier,
             enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) },
             exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
             popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) },
             popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
         ) {
-            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { top("manifest") }, modifier = m) }
+            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { go("manifest") }, modifier = m) }
             composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(onOpenBatch = { b, mth -> nav.navigate("logdetail/$b/$mth") }, modifier = m) }
@@ -167,7 +182,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
             composable("settings") { SettingsScreen(m) }
             composable("delete") { DeleteScreen(onResult = { b -> nav.navigate("result/$b") { popUpTo("delete") { inclusive = true } } }, modifier = m) }
             composable("result/{batch}", arguments = listOf(androidx.navigation.navArgument("batch") { type = androidx.navigation.NavType.StringType })) {
-                ResultScreen(onHome = { top("results") }, onTrash = { top("trash") }, onHistory = { top("log") }, modifier = m)
+                ResultScreen(onHome = { go("results") }, onTrash = { go("trash") }, onHistory = { go("log") }, modifier = m)
             }
         }
     }

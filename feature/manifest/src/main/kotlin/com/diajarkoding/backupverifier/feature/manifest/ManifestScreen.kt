@@ -146,7 +146,7 @@ private fun RejectedDialog(failed: ManifestRule, reason: String, onDismiss: () -
         icon = { Icon(BvIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Manifest ditolak") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(reason, style = MaterialTheme.typography.bodyMedium)
                 rules.forEachIndexed { i, r ->
                     val (mark, color) = when {

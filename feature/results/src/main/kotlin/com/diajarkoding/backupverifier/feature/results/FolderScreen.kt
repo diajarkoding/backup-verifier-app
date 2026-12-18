@@ -87,7 +87,7 @@ private fun GroupHeader(g: GroupUi, onToggle: () -> Unit) {
     val state = when { g.selected == 0 -> ToggleableState.Off; g.selected.toLong() >= g.count -> ToggleableState.On; else -> ToggleableState.Indeterminate }
     val tone = when (g.grp) { Grp.READY -> BvTone.Safe; Grp.RECENT -> BvTone.Fresh; else -> BvTone.Pending }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = Spacing.sm, vertical = Spacing.xs).heightIn(min = 56.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(start = Spacing.sm, end = Spacing.screenPadding, top = Spacing.xs, bottom = Spacing.xs).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TriStateCheckbox(
