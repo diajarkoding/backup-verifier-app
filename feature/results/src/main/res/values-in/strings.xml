@@ -24,7 +24,7 @@
     <string name="results_reason_changed">Berubah setelah hash</string>
     <string name="results_reason_unreadable">Tidak terbaca</string>
     <string name="results_st_verified">Terverifikasi</string>
-    <string name="results_st_probable">Kemungkinan cocok</string>
+    <string name="results_st_probable">Belum diverifikasi penuh</string>
     <string name="results_st_excluded">Dikecualikan</string>
     <string name="results_step1">Tahap 1 · Ukuran</string>
     <string name="results_step1_ok">Cocok</string>
@@ -72,7 +72,7 @@
     <string name="results_chip_new">Baru</string>
     <string name="results_loading">Memuat…</string>
     <string name="results_detail_gone">File ini tidak ada lagi di hasil pemindaian (mungkin pemindaian ulang menghapusnya).</string>
-    <string name="results_detail_error">Catatan galat</string>
+    <string name="results_detail_error">Alasan</string>
     <string name="results_detail_location">Lokasi</string>
     <string name="results_detail_on_phone">Di HP</string>
     <string name="results_detail_in_backup">Di backup</string>
@@ -105,4 +105,20 @@
     <plurals name="results_new_if">
         <item quantity="other">Dianggap baru jika &lt; %1$d hari</item>
     </plurals>
+    <string name="results_step2_probable">Cocok dengan backup (ukuran + jendela awal, tengah, akhir 16 KiB)</string>
+    <string name="results_step2_fail">Ada file seukuran di backup, tetapi sidik jarinya berbeda</string>
+    <string name="results_why_no_size">Tidak ada file seukuran di backup.</string>
+    <string name="results_why_same_size_diff_partial">Backup punya file seukuran, tetapi isinya berbeda (sidik jari parsial tidak cocok).</string>
+    <string name="results_why_same_size_diff_hash">Backup punya file seukuran, tetapi SHA-256 penuhnya berbeda, jadi isinya berbeda.</string>
+    <string name="results_why_full_hash_not_found">Lolos pemeriksaan cepat, tetapi SHA-256 penuh tidak ada di backup: isinya berbeda di bagian di luar jendela contoh.</string>
+    <string name="results_why_deferred_recent">Diubah kurang dari 2 menit lalu, jadi pemeriksaan ditunda. Pindai ulang nanti.</string>
+    <string name="results_why_changed_while_reading">File berubah saat dibaca, jadi hasilnya dibuang. Pindai ulang.</string>
+    <string name="results_why_zero_byte">File kosong (0 byte) dan dikecualikan.</string>
+    <string name="results_why_not_regular_file">File sudah tidak ada atau bukan file biasa.</string>
+    <string name="results_why_read_error">Tidak bisa dibaca: %1$s</string>
+    <string name="results_why_dir_unreadable">Folder tidak bisa dibaca: %1$s</string>
+    <string name="results_why_spec_unknown">Manifest ini memakai format sidik jari yang tidak dikenal app; hanya SHA-256 penuh yang bisa memastikan.</string>
+    <string name="results_note_probable">Ukuran sama dan bagian awal, tengah, akhir sama (3 × 16 KiB). Bagian lain belum dibandingkan, jadi BELUM aman dihapus. SHA-256 penuh yang menentukan.</string>
+    <string name="results_detail_copies">%1$d salinan di backup</string>
+    <string name="results_detail_copies_one">1 salinan di backup</string>
 </resources>

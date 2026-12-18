@@ -95,6 +95,7 @@ class ExistingFile(
     val fullHashedAt: Long?,
     val status: FileStatus,
     val matchedRelPath: String?,
+    val error: String?,
 )
 
 /** Baris ringkasan per (status, apakah lastModified >= cutoff). Dipetakan ke kategori oleh ResultRules, bukan di SQL. */

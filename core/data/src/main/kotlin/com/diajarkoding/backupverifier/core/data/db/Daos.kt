@@ -72,7 +72,7 @@ abstract class ScanDao {
     abstract suspend fun upsertFiles(rows: List<LocalFileEntity>)
 
     @Query(
-        "SELECT path, size, lastModified, partialHash, fullHash, fullHashedAt, status, matchedRelPath " +
+        "SELECT path, size, lastModified, partialHash, fullHash, fullHashedAt, status, matchedRelPath, error " +
             "FROM local_file WHERE path IN (:paths)",
     )
     abstract suspend fun existing(paths: List<String>): List<ExistingFile>

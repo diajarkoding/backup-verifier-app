@@ -34,6 +34,10 @@ data class ScanLive(
     val pauseReason: PauseReason? = null,
     val currentDir: String? = null,
     val error: ScanError? = null,
+    /** Verifikasi penuh otomatis setelah pindai sedang berjalan ([AutoVerifier]). */
+    val verifying: Boolean = false,
+    val verifyDone: Long = 0,
+    val verifyTotal: Long = 0,
 )
 
 @Singleton

@@ -59,4 +59,7 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="set_verify">Verification</string>
+    <string name="set_auto_verify">Verify fully after scanning</string>
+    <string name="set_auto_verify_note">After a scan, automatically compute the full SHA-256 of files that only match by size and fingerprint, so results are certain. Reads more data and uses more battery; it pauses when the phone is hot or the battery is low.</string>
 </resources>

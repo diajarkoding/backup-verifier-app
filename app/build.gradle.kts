@@ -41,6 +41,14 @@ android {
             }
             isShrinkResources = true
         }
+        // Untuk :benchmark. Sama dengan rilis (R8 + shrink) tetapi ditandatangani kunci debug supaya bisa dipasang
+        // menimpa build debug (data aplikasi di HP tetap ada) dan profileable (lihat src/benchmark/AndroidManifest.xml).
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

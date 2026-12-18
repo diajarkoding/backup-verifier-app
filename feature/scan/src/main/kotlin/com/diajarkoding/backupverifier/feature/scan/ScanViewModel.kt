@@ -87,6 +87,7 @@ class ScanViewModel @Inject constructor(
         val dDone = if (fresh) dDone0 else 0
         val dTotal = if (fresh) dTotal0 else 0
         val st = when {
+            l.verifying -> uiText(R.string.scan_state_verifying, Format.count(l.verifyDone), Format.count(l.verifyTotal))
             l.running -> uiText(R.string.scan_state_running)
             s == null -> uiText(R.string.scan_state_never)
             s.state == ScanSessionState.FINISHED -> uiText(R.string.scan_state_done)
@@ -99,16 +100,16 @@ class ScanViewModel @Inject constructor(
         // Total folder bertambah selama folder baru ditemukan, jadi rasio mentah bisa mundur; tampilkan yang tidak pernah turun.
         val discovering = discovery.update(s?.scanGen, dTotal, System.currentTimeMillis()) && l.running
         // Nilai hanya masuk pelacak "tidak turun" setelah folder selesai ditemukan; lonjakan sesaat di awal (mis. 1/1) tidak boleh menempel.
-        val frac = if (discovering) null else monotonic.next(s?.scanGen, raw)
+        val frac = if (l.verifying) (if (l.verifyTotal > 0) (l.verifyDone.toFloat() / l.verifyTotal).coerceIn(0f, 1f) else null) else if (discovering) null else monotonic.next(s?.scanGen, raw)
         val eta = if (l.running && frac != null && frac > 0.02f && s != null) {
             val elapsed = System.currentTimeMillis() - s.startedAt
             val remainMin = (elapsed * (1 - frac) / frac / 60_000).toLong()
             if (remainMin < 1) uiText(R.string.scan_eta_lt1) else uiPlural(R.plurals.scan_eta_min, remainMin.toInt(), remainMin)
         } else null
         ScanUi(
-            fraction = frac, discovering = discovering, dirsText = if (dTotal > 0) uiText(R.string.scan_dirs, Format.count(dDone.toLong()), Format.count(dTotal.toLong())) else null, etaText = eta,
+            fraction = frac, discovering = discovering && !l.verifying, dirsText = if (dTotal > 0 && !l.verifying) uiText(R.string.scan_dirs, Format.count(dDone.toLong()), Format.count(dTotal.toLong())) else null, etaText = eta,
             thermalWarn = l.thermal != null && l.thermal != ThermalLevel.NORMAL,
-            stateText = st, canStart = !l.running, running = l.running,
+            stateText = st, canStart = !l.running && !l.verifying, running = l.running || l.verifying,
             filesText = uiFiles(files), bytesText = Format.bytes(bytes),
             bytesSubText = seenBytes.takeIf { it > 0 }?.let { uiText(R.string.scan_seen, Format.bytes(it)) },
             speedText = if (l.running) uiText(R.string.scan_speed, Format.rate(l.filesPerSec)) else UiText.Plain("-"),

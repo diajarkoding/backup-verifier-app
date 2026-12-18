@@ -13,7 +13,11 @@ import com.diajarkoding.backupverifier.core.data.db.LocalFileEntity
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
 import com.diajarkoding.backupverifier.core.model.FileStatus
 import com.diajarkoding.backupverifier.core.model.Format
+import com.diajarkoding.backupverifier.core.model.ReasonCode
+import com.diajarkoding.backupverifier.core.data.manifest.ManifestRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,7 +35,11 @@ enum class StepState { DONE, PENDING, FAILED }
 data class FileDetailUi(
     val name: String, val sizeText: String, val statusText: UiText, val tone: Tone,
     val phonePath: String, val backupPath: String?, val modifiedText: String,
-    val steps: List<EvidenceStep>, val hash: String?, val hashedAtText: String?, val error: String?,
+    val steps: List<EvidenceStep>, val hash: String?, val hashedAtText: String?,
+    /** Penjelasan status (alasan atau catatan); null bila tidak ada. */
+    val note: UiText? = null, val noteTone: Tone = Tone.NEUTRAL,
+    /** Jumlah salinan identik di backup (dihitung malas); null = belum/tidak diketahui. */
+    val copiesText: UiText? = null,
 )
 
 sealed interface DetailState {
@@ -55,31 +63,48 @@ fun fileDetailUi(f: LocalFileEntity): FileDetailUi {
         FileStatus.UNREADABLE -> uiText(R.string.results_reason_unreadable) to Tone.RED
         FileStatus.EXCLUDED -> uiText(R.string.results_st_excluded) to Tone.NEUTRAL
     }
+    val reason = ReasonCode.parse(f.error)
+    val code = reason?.first
     val failed = f.status in setOf(FileStatus.MISMATCH, FileStatus.CHANGED_SINCE_HASH, FileStatus.UNREADABLE)
-    val sizeMatched = f.status != FileStatus.NOT_IN_MANIFEST
     val pfDone = f.partialHash != null
     val fullDone = f.fullHash != null
+    // Tahap 1 lolos bila ukuran ada di backup: semua status selain NOT_IN_MANIFEST, atau NOT_IN_MANIFEST yang sudah sampai tahap 2.
+    val sizeMatched = f.status != FileStatus.NOT_IN_MANIFEST || pfDone
+    val step2Failed = code == ReasonCode.SAME_SIZE_DIFF_PARTIAL
+    val step3Failed = fullDone && f.status != FileStatus.VERIFIED
+    val probable = f.status == FileStatus.PROBABLE_MATCH
     val steps = listOf(
         EvidenceStep(uiText(R.string.results_step1), if (sizeMatched) StepState.DONE else StepState.FAILED, uiText(if (sizeMatched) R.string.results_step1_ok else R.string.results_step1_fail), "${Format.bytes(f.size)} (${Format.count(f.size)} byte)"),
-        EvidenceStep(uiText(R.string.results_step2), if (pfDone) StepState.DONE else StepState.PENDING, uiText(if (pfDone) R.string.results_step2_done else R.string.results_step_not_yet), f.partialHash?.groupedHex()),
+        EvidenceStep(
+            uiText(R.string.results_step2),
+            when { step2Failed -> StepState.FAILED; pfDone -> StepState.DONE; else -> StepState.PENDING },
+            uiText(when { step2Failed -> R.string.results_step2_fail; probable -> R.string.results_step2_probable; pfDone -> R.string.results_step2_done; else -> R.string.results_step_not_yet }),
+            f.partialHash?.groupedHex(),
+        ),
         EvidenceStep(
             uiText(R.string.results_step3),
-            when { fullDone && f.status == FileStatus.VERIFIED -> StepState.DONE; failed && fullDone -> StepState.FAILED; else -> StepState.PENDING },
-            uiText(when { f.status == FileStatus.VERIFIED -> R.string.results_step3_ok; failed && fullDone -> R.string.results_step3_fail; else -> R.string.results_step_not_yet }),
+            when { fullDone && f.status == FileStatus.VERIFIED -> StepState.DONE; step3Failed || (failed && fullDone) -> StepState.FAILED; else -> StepState.PENDING },
+            uiText(when { f.status == FileStatus.VERIFIED -> R.string.results_step3_ok; step3Failed -> R.string.results_step3_fail; else -> R.string.results_step_not_yet }),
             null,
         ),
     )
+    val (note, noteTone) = when {
+        code != null -> reasonText(code, reason.second) to (if (code == ReasonCode.DEFERRED_RECENT) Tone.NEUTRAL else Tone.RED)
+        probable -> uiText(R.string.results_note_probable) to Tone.NEUTRAL
+        !f.error.isNullOrBlank() -> f.error!!.asUiText() to Tone.RED // teks lama (sebelum kode alasan)
+        else -> null to Tone.NEUTRAL
+    }
     return FileDetailUi(
         name = f.relPath.substringAfterLast('/').ifEmpty { f.relPath }, sizeText = Format.bytes(f.size), statusText = statusText, tone = tone,
         phonePath = f.relPath, backupPath = f.matchedRelPath,
         modifiedText = if (f.lastModified > 0) whenFmt().format(Instant.ofEpochMilli(f.lastModified)) else "-",
         steps = steps, hash = f.fullHash?.groupedHex(),
-        hashedAtText = f.fullHashedAt?.let { whenFmt().format(Instant.ofEpochMilli(it)) }, error = f.error,
+        hashedAtText = f.fullHashedAt?.let { whenFmt().format(Instant.ofEpochMilli(it)) }, note = note, noteTone = noteTone,
     )
 }
 
 @HiltViewModel
-class FileDetailViewModel @Inject constructor(dao: ResultsDao, saved: SavedStateHandle) : ViewModel() {
+class FileDetailViewModel @Inject constructor(dao: ResultsDao, manifests: ManifestRepository, saved: SavedStateHandle) : ViewModel() {
     private val _state = MutableStateFlow<DetailState>(DetailState.Loading)
     val state: StateFlow<DetailState> = _state
 
@@ -87,7 +112,36 @@ class FileDetailViewModel @Inject constructor(dao: ResultsDao, saved: SavedState
         val id = saved.get<Long>("id") ?: -1L
         viewModelScope.launch {
             val f = dao.fileById(id)
-            _state.value = if (f == null) DetailState.NotFound else DetailState.Ready(fileDetailUi(f))
+            if (f == null) { _state.value = DetailState.NotFound; return@launch }
+            val ui = fileDetailUi(f)
+            _state.value = DetailState.Ready(ui)
+            // Jumlah salinan di backup dihitung malas (satu kueri berindeks); gagal buka manifest = tidak ditampilkan.
+            val n = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (f.matchedRelPath == null) null else manifests.openActiveReader()?.use { r ->
+                        when {
+                            f.fullHash != null && f.status == FileStatus.VERIFIED -> r.countByFull(f.size, f.fullHash!!)
+                            f.partialHash != null -> r.countByPartial(f.size, f.partialHash!!)
+                            else -> null
+                        }
+                    }
+                }.getOrNull()
+            }
+            if (n != null && n > 0) _state.value = DetailState.Ready(ui.copy(copiesText = if (n == 1) uiText(R.string.results_detail_copies_one) else uiText(R.string.results_detail_copies, n)))
         }
     }
+}
+
+fun reasonText(code: ReasonCode, detail: String?): UiText = when (code) {
+    ReasonCode.NO_SIZE -> uiText(R.string.results_why_no_size)
+    ReasonCode.SAME_SIZE_DIFF_PARTIAL -> uiText(R.string.results_why_same_size_diff_partial)
+    ReasonCode.SAME_SIZE_DIFF_HASH -> uiText(R.string.results_why_same_size_diff_hash)
+    ReasonCode.FULL_HASH_NOT_FOUND -> uiText(R.string.results_why_full_hash_not_found)
+    ReasonCode.DEFERRED_RECENT -> uiText(R.string.results_why_deferred_recent)
+    ReasonCode.CHANGED_WHILE_READING -> uiText(R.string.results_why_changed_while_reading)
+    ReasonCode.ZERO_BYTE -> uiText(R.string.results_why_zero_byte)
+    ReasonCode.NOT_REGULAR_FILE -> uiText(R.string.results_why_not_regular_file)
+    ReasonCode.READ_ERROR -> uiText(R.string.results_why_read_error, detail ?: "-")
+    ReasonCode.DIR_UNREADABLE -> uiText(R.string.results_why_dir_unreadable, detail ?: "-")
+    ReasonCode.SPEC_UNKNOWN -> uiText(R.string.results_why_spec_unknown)
 }

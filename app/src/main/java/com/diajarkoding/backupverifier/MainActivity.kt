@@ -116,6 +116,13 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
     val h by home.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) { home.refresh(); onPauseOrDispose { } }
     if (!h.loaded) { Scaffold(Modifier.fillMaxSize()) { }; return }
+    // TTFD (Macrobenchmark): layar pertama yang bermakna sudah tersusun setelah status awal dimuat.
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { } // tunggu frame berisi konten pertama
+        activity?.reportFullyDrawn()
+        activity?.window?.decorView?.postInvalidate() // Macrobenchmark butuh satu frame sesudah laporan
+    }
     if (h.legacyBlocked) {
         Scaffold(Modifier.fillMaxSize()) { pad -> LegacyBlocked(Modifier.padding(pad)) }
         return

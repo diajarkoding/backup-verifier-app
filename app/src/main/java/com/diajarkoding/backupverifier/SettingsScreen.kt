@@ -108,6 +108,17 @@ fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltVi
             }
         }
 
+        SectionTitle(stringResource(R.string.set_verify))
+        SectionCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.set_auto_verify), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.set_auto_verify_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = s.autoVerify, onCheckedChange = vm::setAutoVerify)
+            }
+        }
+
         SectionTitle(stringResource(R.string.set_about))
         SectionCard {
             val ctx = LocalContext.current

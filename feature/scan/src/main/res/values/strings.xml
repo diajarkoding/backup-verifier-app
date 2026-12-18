@@ -47,4 +47,5 @@
         <item quantity="one">about %1$d minute left</item>
         <item quantity="other">about %1$d minutes left</item>
     </plurals>
+    <string name="scan_state_verifying">Verifying fully (SHA-256): %1$s / %2$s files</string>
 </resources>

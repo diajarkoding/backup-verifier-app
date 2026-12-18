@@ -10,6 +10,7 @@ import com.diajarkoding.backupverifier.core.hashing.Bvp1
 import com.diajarkoding.backupverifier.core.hashing.Bvp1Hasher
 import com.diajarkoding.backupverifier.core.model.DirState
 import com.diajarkoding.backupverifier.core.model.FileStatus
+import com.diajarkoding.backupverifier.core.model.ReasonCode
 import com.diajarkoding.backupverifier.core.model.ScanSessionState
 import com.diajarkoding.backupverifier.core.storage.DirEntry
 import com.diajarkoding.backupverifier.core.storage.DirectoryEnumerator
@@ -149,7 +150,7 @@ class ScanEngine(
 
     private suspend fun processDir(gen: Int, dirPath: String) {
         status.update { it.copy(currentDir = dirPath) }
-        val listing = withContext(enumDispatcher) { enumerator.list(File(dirPath)) }
+        val listing = withContext(enumDispatcher) { traced("scan.enumerate") { enumerator.list(File(dirPath)) } }
         val subdirs = listing.entries.filter { it.isDir && !enumerator.skipDir(it) }.map { DirStateEntity(gen, it.path, DirState.PENDING) }
         val files = listing.entries.filter { !it.isDir }
         val dirRows = ArrayList<LocalFileEntity>()
@@ -174,7 +175,7 @@ class ScanEngine(
 
     private fun unreadable(gen: Int, path: String, msg: String) = LocalFileEntity(
         path = path, relPath = relPath(path), parentDir = relPath(path), size = 0, lastModified = 0, partialHash = null, fullHash = null, fullHashedAt = null,
-        status = FileStatus.UNREADABLE, matchedManifestId = null, matchedRelPath = null, scanGen = gen, error = "direktori tidak terbaca: $msg",
+        status = FileStatus.UNREADABLE, matchedManifestId = null, matchedRelPath = null, scanGen = gen, error = ReasonCode.encode(ReasonCode.DIR_UNREADABLE, msg),
     )
 
     private fun row(gen: Int, e: DirEntry, st: FileStatus, partial: ByteArray? = null, full: ByteArray? = null, fullAt: Long? = null, matched: String? = null, err: String? = null) =
@@ -189,45 +190,45 @@ class ScanEngine(
     } catch (_: IOException) { null }
 
     private suspend fun evaluate(gen: Int, e: DirEntry, old: ExistingFile?): LocalFileEntity {
-        if (e.size == 0L) return row(gen, e, FileStatus.EXCLUDED, err = "file 0 byte")
-        if (now() - e.lastModified < recentMs) return row(gen, e, FileStatus.CHANGED_SINCE_HASH, err = "ditunda: diubah kurang dari 2 menit lalu")
+        if (e.size == 0L) return row(gen, e, FileStatus.EXCLUDED, err = ReasonCode.ZERO_BYTE.name)
+        if (now() - e.lastModified < recentMs) return row(gen, e, FileStatus.CHANGED_SINCE_HASH, err = ReasonCode.DEFERRED_RECENT.name)
         if (old != null && old.size == e.size && old.lastModified == e.lastModified &&
             old.status in setOf(FileStatus.NOT_IN_MANIFEST, FileStatus.PROBABLE_MATCH, FileStatus.VERIFIED, FileStatus.SIZE_MATCH)
         ) {
-            return row(gen, e, old.status, old.partialHash, old.fullHash, old.fullHashedAt, old.matchedRelPath) // pemindaian ulang inkremental
+            return row(gen, e, old.status, old.partialHash, old.fullHash, old.fullHashedAt, old.matchedRelPath, old.error) // pemindaian ulang inkremental
         }
         // Tahap 1
-        if (!manifest.hasSize(e.size)) return row(gen, e, FileStatus.NOT_IN_MANIFEST)
-        if (!manifest.supportsBvp1) return row(gen, e, FileStatus.SIZE_MATCH, err = "partial_spec tidak dikenal; butuh SHA-256 penuh")
+        if (!manifest.hasSize(e.size)) return row(gen, e, FileStatus.NOT_IN_MANIFEST, err = ReasonCode.NO_SIZE.name)
+        if (!manifest.supportsBvp1) return row(gen, e, FileStatus.SIZE_MATCH, err = ReasonCode.SPEC_UNKNOWN.name)
         // Tahap 2
         return throttle.guarded {
             val h = withContext(NonCancellable) { hashers.take() }
             try {
                 try {
                     FileChannel.open(File(e.path).toPath(), StandardOpenOption.READ).use { ch ->
-                        val p = h.partial(ch, e.size)
+                        val p = traced("scan.partial") { h.partial(ch, e.size) }
                         val big = e.size > Bvp1.SMALL_LIMIT
                         val readBytes = if (big) 3L * Bvp1.C else e.size
                         bytesRead.addAndGet(readBytes)
                         // File berubah selama dibaca? (ukuran/mtime berubah, atau saluran lebih besar dari catatan untuk file kecil)
                         val after = stat(e.path)
                         if (after == null || after.first != e.size || after.second != e.lastModified || (!big && ch.size() != e.size)) {
-                            return@use row(gen, e, FileStatus.CHANGED_SINCE_HASH, err = "berubah saat dibaca")
+                            return@use row(gen, e, FileStatus.CHANGED_SINCE_HASH, err = ReasonCode.CHANGED_WHILE_READING.name)
                         }
                         if (!big) {
                             val full = p.full!!
                             val rel = manifest.findByFull(e.size, full)
                             check(rel == null || e.size <= Bvp1.SMALL_LIMIT) // invarian: VERIFIED hanya untuk <= 48 KiB di tahap ini
-                            if (rel != null) row(gen, e, FileStatus.VERIFIED, p.partial, full, now(), rel) else row(gen, e, FileStatus.NOT_IN_MANIFEST, p.partial, full, now())
+                            if (rel != null) row(gen, e, FileStatus.VERIFIED, p.partial, full, now(), rel) else row(gen, e, FileStatus.NOT_IN_MANIFEST, p.partial, full, now(), err = ReasonCode.SAME_SIZE_DIFF_HASH.name)
                         } else {
                             val rel = manifest.findByPartial(e.size, p.partial)
-                            if (rel != null) row(gen, e, FileStatus.PROBABLE_MATCH, p.partial, matched = rel) else row(gen, e, FileStatus.NOT_IN_MANIFEST, p.partial)
+                            if (rel != null) row(gen, e, FileStatus.PROBABLE_MATCH, p.partial, matched = rel) else row(gen, e, FileStatus.NOT_IN_MANIFEST, p.partial, err = ReasonCode.SAME_SIZE_DIFF_PARTIAL.name)
                         }
                     }
                 } catch (ex: IOException) {
-                    row(gen, e, FileStatus.UNREADABLE, err = "${ex::class.simpleName}: ${ex.message}")
+                    row(gen, e, FileStatus.UNREADABLE, err = ReasonCode.encode(ReasonCode.READ_ERROR, "${ex::class.simpleName}: ${ex.message}"))
                 } catch (ex: SecurityException) {
-                    row(gen, e, FileStatus.UNREADABLE, err = "SecurityException: ${ex.message}")
+                    row(gen, e, FileStatus.UNREADABLE, err = ReasonCode.encode(ReasonCode.READ_ERROR, "SecurityException: ${ex.message}"))
                 }
             } finally { hashers.put(h) }
         }.also { throttle.accountBytes(minOf(e.size, 3L * Bvp1.C)) }

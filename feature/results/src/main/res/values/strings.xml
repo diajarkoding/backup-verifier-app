@@ -24,7 +24,7 @@
     <string name="results_reason_changed">Changed after hashing</string>
     <string name="results_reason_unreadable">Unreadable</string>
     <string name="results_st_verified">Verified</string>
-    <string name="results_st_probable">Probable match</string>
+    <string name="results_st_probable">Not fully verified yet</string>
     <string name="results_st_excluded">Excluded</string>
     <string name="results_step1">Stage 1 · Size</string>
     <string name="results_step1_ok">Match</string>
@@ -72,7 +72,7 @@
     <string name="results_chip_new">New</string>
     <string name="results_loading">Loading…</string>
     <string name="results_detail_gone">This file is no longer in the scan results (a rescan may have removed it).</string>
-    <string name="results_detail_error">Error note</string>
+    <string name="results_detail_error">Reason</string>
     <string name="results_detail_location">Location</string>
     <string name="results_detail_on_phone">On phone</string>
     <string name="results_detail_in_backup">In backup</string>
@@ -111,4 +111,20 @@
         <item quantity="one">Considered new if &lt; %1$d day old</item>
         <item quantity="other">Considered new if &lt; %1$d days old</item>
     </plurals>
+    <string name="results_step2_probable">Matches the backup (size + start, middle and end windows of 16 KiB)</string>
+    <string name="results_step2_fail">Same size exists in the backup, but the fingerprint differs</string>
+    <string name="results_why_no_size">No file of the same size exists in the backup.</string>
+    <string name="results_why_same_size_diff_partial">The backup has files of this size, but their content differs (the partial fingerprint does not match).</string>
+    <string name="results_why_same_size_diff_hash">The backup has files of this size, but the full SHA-256 differs, so the content is different.</string>
+    <string name="results_why_full_hash_not_found">Passed the quick check, but the full SHA-256 is not in the backup: the content differs somewhere outside the sampled windows.</string>
+    <string name="results_why_deferred_recent">Modified less than 2 minutes ago, so checking was postponed. Rescan later.</string>
+    <string name="results_why_changed_while_reading">The file changed while it was being read, so the result was discarded. Rescan.</string>
+    <string name="results_why_zero_byte">The file is empty (0 bytes) and is excluded.</string>
+    <string name="results_why_not_regular_file">The file no longer exists or is not a regular file.</string>
+    <string name="results_why_read_error">Could not be read: %1$s</string>
+    <string name="results_why_dir_unreadable">The folder could not be read: %1$s</string>
+    <string name="results_why_spec_unknown">This manifest uses a fingerprint format this app does not know; only a full SHA-256 can confirm it.</string>
+    <string name="results_note_probable">Same size and same start, middle and end (3 × 16 KiB). The rest of the file has not been compared, so it is NOT safe to delete yet. Full SHA-256 verification decides.</string>
+    <string name="results_detail_copies">%1$d copies in the backup</string>
+    <string name="results_detail_copies_one">1 copy in the backup</string>
 </resources>

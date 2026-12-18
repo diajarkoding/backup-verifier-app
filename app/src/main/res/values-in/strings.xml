@@ -57,4 +57,7 @@
     <plurals name="set_days">
         <item quantity="other">%1$d hari</item>
     </plurals>
+    <string name="set_verify">Verifikasi</string>
+    <string name="set_auto_verify">Verifikasi penuh setelah pindai</string>
+    <string name="set_auto_verify_note">Setelah pindai, otomatis hitung SHA-256 penuh untuk file yang baru cocok lewat ukuran dan sidik jari, supaya hasilnya pasti. Membaca lebih banyak data dan memakai lebih banyak baterai; dijeda saat HP panas atau baterai rendah.</string>
 </resources>
