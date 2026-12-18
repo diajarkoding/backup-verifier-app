@@ -101,8 +101,9 @@ abstract class ScanDao {
     @Query("SELECT COALESCE(SUM(size), 0) FROM local_file WHERE scanGen = :gen")
     abstract fun observeBytesSeen(gen: Int): Flow<Long>
 
-    @Query("SELECT status, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file GROUP BY status")
-    abstract fun observeStatusSummary(): Flow<List<StatusCount>>
+    /** Ringkasan status file yang sudah diperiksa di sesi (scanGen) ini saja, bukan sisa sesi lama. */
+    @Query("SELECT status, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE scanGen = :gen GROUP BY status")
+    abstract fun observeStatusSummary(gen: Int): Flow<List<StatusCount>>
 
     @Query("SELECT COUNT(*) FROM local_file WHERE status = 'VERIFIED' AND size > 49152")
     abstract suspend fun countVerifiedAboveSmallLimit(): Int

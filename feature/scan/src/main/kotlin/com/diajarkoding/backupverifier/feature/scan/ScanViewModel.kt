@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.diajarkoding.backupverifier.core.data.db.ScanDao
+import com.diajarkoding.backupverifier.core.data.db.StatusCount
 import com.diajarkoding.backupverifier.core.model.FileStatus
 import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.model.ScanSessionState
@@ -68,7 +69,11 @@ class ScanViewModel @Inject constructor(
         if (s == null) flowOf(0L) else dao.observeBytesSeen(s.scanGen)
     }
 
-    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary(), dirs, bytesSeen) { l, s, sum, (dGen, dDone0, dTotal0), seenBytes ->
+    private val summary: Flow<List<StatusCount>> = dao.observeLatestSession().flatMapLatest { s ->
+        if (s == null) flowOf(emptyList()) else dao.observeStatusSummary(s.scanGen)
+    }
+
+    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), summary, dirs, bytesSeen) { l, s, sum, (dGen, dDone0, dTotal0), seenBytes ->
         // Pasangan folder dari sesi lain (sesaat setelah sesi baru dimulai) dianggap belum ada.
         val fresh = s != null && dGen == s.scanGen
         val dDone = if (fresh) dDone0 else 0
