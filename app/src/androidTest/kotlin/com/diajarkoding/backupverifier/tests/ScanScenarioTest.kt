@@ -68,6 +68,10 @@ class ScanScenarioTest {
         assertEquals(0, db.scanDao().countVerifiedAboveSmallLimit())
         rows.values.filter { it.status == FileStatus.VERIFIED }.forEach { assertTrue(it.size <= 49152 && it.fullHash?.size == 32 && it.matchedRelPath != null) }
         rows.values.filter { it.status == FileStatus.PROBABLE_MATCH }.forEach { assertTrue(it.size > 49152 && it.partialHash?.size == 16 && it.fullHash == null) }
+        // Alasan terstruktur: setiap NOT_IN_MANIFEST punya kode, dan kodenya membedakan "ukuran tidak ada" dari "ukuran ada, isi beda".
+        val codes = mapOf("not_in_backup.bin" to "NO_SIZE", "truncated.bin" to "NO_SIZE", "edit_head.bin" to "SAME_SIZE_DIFF_PARTIAL", "small_edited.bin" to "SAME_SIZE_DIFF_HASH")
+        for ((rel, code) in codes) rows.entries.first { it.key.endsWith(rel) }.value.let { assertEquals("alasan $rel", code, it.error) }
+        rows.values.filter { it.status == FileStatus.NOT_IN_MANIFEST }.forEach { assertTrue("NOT_IN_MANIFEST tanpa kode: ${it.path}", com.diajarkoding.backupverifier.core.model.ReasonCode.parse(it.error) != null) }
     }
 
     @Test fun skenario_lengkap() = runBlocking {

@@ -9,6 +9,7 @@ import com.diajarkoding.backupverifier.core.data.delete.OperationLock
 import com.diajarkoding.backupverifier.core.data.delete.ReaderManifestAccess
 import com.diajarkoding.backupverifier.core.hashing.Bvp1Hasher
 import com.diajarkoding.backupverifier.core.model.FileStatus
+import com.diajarkoding.backupverifier.core.model.ReasonCode
 import java.io.File
 import java.io.IOException
 import java.nio.channels.FileChannel
@@ -112,9 +113,9 @@ class Stage3Verifier(
     private suspend fun verifyOne(sessionId: String, c: Stage3Candidate): FileStatus {
         throttle?.gate { }
         val before = stat(c.path)
-        if (before == null || !before.isRegular) { mark(c, FileStatus.UNREADABLE, "tahap 3: file tidak ada atau bukan file biasa"); return FileStatus.UNREADABLE }
-        if (before.size == 0L) { mark(c, FileStatus.EXCLUDED, "file 0 byte"); return FileStatus.UNREADABLE }
-        if (clock() - before.lastModified < 2 * 60_000) { mark(c, FileStatus.CHANGED_SINCE_HASH, "ditunda: diubah kurang dari 2 menit lalu"); return FileStatus.CHANGED_SINCE_HASH }
+        if (before == null || !before.isRegular) { mark(c, FileStatus.UNREADABLE, ReasonCode.NOT_REGULAR_FILE.name); return FileStatus.UNREADABLE }
+        if (before.size == 0L) { mark(c, FileStatus.EXCLUDED, ReasonCode.ZERO_BYTE.name); return FileStatus.UNREADABLE }
+        if (clock() - before.lastModified < 2 * 60_000) { mark(c, FileStatus.CHANGED_SINCE_HASH, ReasonCode.DEFERRED_RECENT.name); return FileStatus.CHANGED_SINCE_HASH }
 
         val big = before.size >= BIG
         admission.withLock { permits.acquire(); if (big) permits.acquire() }
@@ -127,14 +128,14 @@ class Stage3Verifier(
                         if (ch.size() != before.size) null else traced("verify.full") { h.full(ch, before.size) }
                     }
                 } catch (e: IOException) {
-                    mark(c, FileStatus.UNREADABLE, "tahap 3: ${e::class.simpleName}: ${e.message}"); return FileStatus.UNREADABLE
-                } ?: run { mark(c, FileStatus.CHANGED_SINCE_HASH, "berubah saat dibaca"); return FileStatus.CHANGED_SINCE_HASH }
+                    mark(c, FileStatus.UNREADABLE, ReasonCode.encode(ReasonCode.READ_ERROR, "${e::class.simpleName}: ${e.message}")); return FileStatus.UNREADABLE
+                } ?: run { mark(c, FileStatus.CHANGED_SINCE_HASH, ReasonCode.CHANGED_WHILE_READING.name); return FileStatus.CHANGED_SINCE_HASH }
             } finally { hashers.put(h) }
             throttle?.accountBytes(before.size)
 
             val after = stat(c.path)
             if (after == null || after.size != before.size || after.lastModified != before.lastModified) {
-                mark(c, FileStatus.CHANGED_SINCE_HASH, "berubah saat tahap 3"); return FileStatus.CHANGED_SINCE_HASH
+                mark(c, FileStatus.CHANGED_SINCE_HASH, ReasonCode.CHANGED_WHILE_READING.name); return FileStatus.CHANGED_SINCE_HASH
             }
             val rel = access.findByFull(before.size, sha)
             return if (rel != null) {
@@ -142,7 +143,7 @@ class Stage3Verifier(
                 dao.updateStage3(c.path, FileStatus.VERIFIED, sha, clock(), rel, access.manifestId, null)
                 FileStatus.VERIFIED
             } else {
-                dao.updateStage3(c.path, FileStatus.MISMATCH, sha, clock(), null, null, "SHA-256 penuh tidak ada di manifest")
+                dao.updateStage3(c.path, FileStatus.MISMATCH, sha, clock(), null, null, ReasonCode.FULL_HASH_NOT_FOUND.name)
                 FileStatus.MISMATCH
             }
         } finally {
