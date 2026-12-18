@@ -102,13 +102,17 @@ class ScanEngine(
     }
 
     private suspend fun report(sessionId: Long) {
-        var lastBytes = bytesRead.get(); var lastT = System.nanoTime(); var ticks = 0
+        var lastBytes = bytesRead.get(); var lastFiles = filesSeen.get(); var lastT = System.nanoTime(); var ticks = 0
+        var fps = 0.0
         while (true) {
             delay(250)
-            val b = bytesRead.get(); val t = System.nanoTime()
-            val mbps = (b - lastBytes) / 1e6 / ((t - lastT) / 1e9)
-            lastBytes = b; lastT = t
-            status.update { it.copy(filesSeen = filesSeen.get(), bytesRead = b, mbps = mbps, thermal = throttle.thermalLabel) }
+            val b = bytesRead.get(); val f = filesSeen.get(); val t = System.nanoTime()
+            val dt = (t - lastT) / 1e9
+            val mbps = (b - lastBytes) / 1e6 / dt
+            // Rata-rata bergerak eksponensial: file dihitung per potongan, jadi laju mentah bergerigi.
+            fps = if (ticks == 0) (f - lastFiles) / dt else 0.6 * fps + 0.4 * ((f - lastFiles) / dt)
+            lastBytes = b; lastFiles = f; lastT = t
+            status.update { it.copy(filesSeen = f, bytesRead = b, mbps = mbps, filesPerSec = fps, thermal = throttle.thermalLabel) }
             // simpan progres tiap ~2 dtk agar tetap benar setelah proses mati
             if (++ticks % 8 == 0) dao.updateSession(sessionId, ScanSessionState.RUNNING, filesSeen.get(), b)
         }

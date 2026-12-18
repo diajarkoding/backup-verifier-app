@@ -42,6 +42,10 @@ data class ScanUi(
     val dirsText: String? = null,
     val etaText: String? = null,
     val thermalWarn: Boolean = false,
+    /** Folder masih ditemukan (total bertambah): persentase belum bermakna, tampilkan bar indeterminate. */
+    val discovering: Boolean = false,
+    val bytesSubText: String? = null,
+    val speedSubText: String? = null,
 )
 
 @OptIn(FlowPreview::class)
@@ -58,8 +62,13 @@ class ScanViewModel @Inject constructor(
     }
 
     private val monotonic = MonotonicFraction()
+    private val discovery = DiscoveryTracker()
 
-    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary(), dirs) { l, s, sum, (dGen, dDone0, dTotal0) ->
+    private val bytesSeen: Flow<Long> = dao.observeLatestSession().flatMapLatest { s ->
+        if (s == null) flowOf(0L) else dao.observeBytesSeen(s.scanGen)
+    }
+
+    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary(), dirs, bytesSeen) { l, s, sum, (dGen, dDone0, dTotal0), seenBytes ->
         // Pasangan folder dari sesi lain (sesaat setelah sesi baru dimulai) dianggap belum ada.
         val fresh = s != null && dGen == s.scanGen
         val dDone = if (fresh) dDone0 else 0
@@ -75,18 +84,22 @@ class ScanViewModel @Inject constructor(
         val bytes = if (l.running) l.bytesRead else s?.bytesRead ?: l.bytesRead
         val raw = if (dTotal > 0 && (l.running || s?.state == ScanSessionState.FINISHED)) (dDone.toFloat() / dTotal).coerceIn(0f, 1f) else null
         // Total folder bertambah selama folder baru ditemukan, jadi rasio mentah bisa mundur; tampilkan yang tidak pernah turun.
-        val frac = monotonic.next(s?.scanGen, raw)
+        val discovering = discovery.update(s?.scanGen, dTotal, System.currentTimeMillis()) && l.running
+        // Nilai hanya masuk pelacak "tidak turun" setelah folder selesai ditemukan; lonjakan sesaat di awal (mis. 1/1) tidak boleh menempel.
+        val frac = if (discovering) null else monotonic.next(s?.scanGen, raw)
         val eta = if (l.running && frac != null && frac > 0.02f && s != null) {
             val elapsed = System.currentTimeMillis() - s.startedAt
             val remainMin = (elapsed * (1 - frac) / frac / 60_000).toLong()
             if (remainMin < 1) "kurang dari 1 menit lagi" else "sekitar $remainMin menit lagi"
         } else null
         ScanUi(
-            fraction = frac, dirsText = if (dTotal > 0) "Folder ${Format.count(dDone.toLong())} / ${Format.count(dTotal.toLong())}" else null, etaText = eta,
+            fraction = frac, discovering = discovering, dirsText = if (dTotal > 0) "Folder ${Format.count(dDone.toLong())} / ${Format.count(dTotal.toLong())}" else null, etaText = eta,
             thermalWarn = l.thermal != "normal" && l.thermal != "-",
             stateText = st, canStart = !l.running, running = l.running,
             filesText = "${Format.count(files)} file", bytesText = "${Format.bytes(bytes)} dibaca",
-            speedText = if (l.running) Format.speed(l.mbps) else "-", thermalText = l.thermal,
+            bytesSubText = seenBytes.takeIf { it > 0 }?.let { "dari ${Format.bytes(it)} terlihat" },
+            speedText = if (l.running) Format.fileRate(l.filesPerSec) else "-",
+            speedSubText = if (l.running) "${Format.speed(l.mbps)} dibaca" else null, thermalText = l.thermal,
             pauseReason = l.pauseReason, currentDir = l.currentDir, error = l.error,
             rows = sum.sortedBy { it.status.ordinal }.map { StatusRow(label(it.status), Format.count(it.n), Format.bytes(it.bytes)) },
         )
@@ -120,5 +133,28 @@ internal class MonotonicFraction {
         if (raw == null) return null
         if (raw > best) best = raw
         return best
+    }
+}
+
+/**
+ * Menentukan apakah folder masih ditemukan. Total folder (`dir_state`) bertambah selama penemuan, jadi persentase
+ * baru bermakna setelah total berhenti naik [settleMs]. Setelah stabil, pertumbuhan kecil tidak membalik status;
+ * baru bila total naik lebih dari [regrowFraction] dari total saat stabil (subpohon besar ditemukan).
+ */
+internal class DiscoveryTracker(private val settleMs: Long = 3_000, private val regrowFraction: Double = 0.05) {
+    private var key: Int? = null
+    private var lastTotal = 0
+    private var lastGrowthAt = 0L
+    private var discovering = true
+    private var settledTotal = 0
+
+    fun update(sessionKey: Int?, total: Int, now: Long): Boolean {
+        if (sessionKey != key) { key = sessionKey; lastTotal = total; lastGrowthAt = now; discovering = true; settledTotal = 0 }
+        if (total > lastTotal) {
+            lastTotal = total; lastGrowthAt = now
+            if (!discovering && total > settledTotal * (1 + regrowFraction)) discovering = true
+        }
+        if (discovering && now - lastGrowthAt >= settleMs) { discovering = false; settledTotal = lastTotal }
+        return discovering
     }
 }

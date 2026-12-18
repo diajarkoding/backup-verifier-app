@@ -97,6 +97,10 @@ abstract class ScanDao {
     @Query("UPDATE scan_session SET state = 'FINISHED', finishedAt = :now, filesSeen = :files, bytesRead = :bytes WHERE id = :id")
     abstract suspend fun markFinished(id: Long, now: Long, files: Long, bytes: Long)
 
+    /** Ukuran file yang sudah diperiksa di sesi (scanGen) ini; bertambah selama pindai, juga pada pindai ulang. */
+    @Query("SELECT COALESCE(SUM(size), 0) FROM local_file WHERE scanGen = :gen")
+    abstract fun observeBytesSeen(gen: Int): Flow<Long>
+
     @Query("SELECT status, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file GROUP BY status")
     abstract fun observeStatusSummary(): Flow<List<StatusCount>>
 

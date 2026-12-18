@@ -43,7 +43,7 @@ fun ScanScreen(modifier: Modifier = Modifier, vm: ScanViewModel = hiltViewModel(
             Text(s.stateText, style = MaterialTheme.typography.titleMedium)
             val frac = s.fraction
             val pct = frac?.let { (it * 100).toInt() }
-            Text(pct?.let { "$it%" } ?: if (s.running) "Menghitung folder…" else "–", style = MaterialTheme.typography.displaySmall.tabular())
+            Text(if (s.discovering) "Menemukan folder…" else pct?.let { "$it%" } ?: if (s.running) "Menghitung folder…" else "–", style = MaterialTheme.typography.displaySmall.tabular())
             val desc = "Kemajuan pemindaian ${pct ?: 0} persen"
             if (s.running || frac != null) {
                 val bar = Modifier.fillMaxWidth().height(8.dp).semantics { contentDescription = desc; liveRegion = LiveRegionMode.Polite }
@@ -55,10 +55,10 @@ fun ScanScreen(modifier: Modifier = Modifier, vm: ScanViewModel = hiltViewModel(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatTile("File diperiksa", s.filesText, Modifier.weight(1f))
-            StatTile("Data dibaca", s.bytesText.removeSuffix(" dibaca"), Modifier.weight(1f))
+            StatTile("Data dibaca", s.bytesText.removeSuffix(" dibaca"), Modifier.weight(1f), s.bytesSubText)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            StatTile("Kecepatan", s.speedText, Modifier.weight(1f))
+            StatTile("Kecepatan", s.speedText, Modifier.weight(1f), s.speedSubText)
             SectionCard(Modifier.weight(1f)) {
                 Text("Termal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 StatusChip(s.thermalText, if (s.thermalWarn) BvTone.Fresh else BvTone.Neutral)
@@ -77,9 +77,10 @@ fun ScanScreen(modifier: Modifier = Modifier, vm: ScanViewModel = hiltViewModel(
 }
 
 @Composable
-private fun StatTile(label: String, value: String, modifier: Modifier) {
+private fun StatTile(label: String, value: String, modifier: Modifier, sub: String? = null) {
     SectionCard(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium.tabular())
+        sub?.let { Text(it, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
