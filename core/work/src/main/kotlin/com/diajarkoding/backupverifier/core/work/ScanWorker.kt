@@ -18,6 +18,7 @@ class ScanWorker @AssistedInject constructor(
     @Assisted private val ctx: Context,
     @Assisted params: WorkerParameters,
     private val runner: ScanRunner,
+    private val autoVerifier: AutoVerifier,
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun getForegroundInfo(): ForegroundInfo = info()
@@ -36,7 +37,7 @@ class ScanWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         return try {
             setForeground(info())
-            runner.run()
+            if (runner.run()) autoVerifier.runIfEnabled()
             Result.success()
         } catch (e: CancellationException) {
             throw e

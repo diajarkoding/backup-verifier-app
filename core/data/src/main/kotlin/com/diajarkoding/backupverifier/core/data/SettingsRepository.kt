@@ -35,6 +35,11 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val dynamicColor: Flow<Boolean> = store.data.map { it[dynamicKey] ?: false }
     suspend fun setDynamicColor(on: Boolean) { store.edit { it[dynamicKey] = on } }
 
+    private val autoVerifyKey = booleanPreferencesKey("auto_full_verify")
+    /** Setelah pindai selesai, jalankan SHA-256 penuh untuk semua "belum diverifikasi penuh". Default aktif. */
+    val autoFullVerify: Flow<Boolean> = store.data.map { it[autoVerifyKey] ?: true }
+    suspend fun setAutoFullVerify(on: Boolean) { store.edit { it[autoVerifyKey] = on } }
+
     private val excludedKey = stringSetPreferencesKey("excluded_folders")
 
     /** Folder tambahan yang tidak dipindai (path relatif dari root storage). Bawaan (Android/, titik, 0 byte) tidak ada di sini. */

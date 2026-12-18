@@ -46,4 +46,5 @@
     <plurals name="scan_eta_min">
         <item quantity="other">sekitar %1$d menit lagi</item>
     </plurals>
+    <string name="scan_state_verifying">Memverifikasi penuh (SHA-256): %1$s / %2$s file</string>
 </resources>
