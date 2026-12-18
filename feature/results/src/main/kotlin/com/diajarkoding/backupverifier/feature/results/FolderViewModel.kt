@@ -32,6 +32,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+enum class FolderFilter(val label: String, val grp: Int, val media: Int) {
+    ALL("Semua", -1, 0), READY("Siap dihapus", 0, 0), RECENT("Masih baru", 1, 0), PROBABLE("Kemungkinan", 2, 0), PHOTO("Foto", -1, 1), VIDEO("Video", -1, 2),
+}
+
 object Grp { const val READY = 0; const val RECENT = 1; const val PROBABLE = 2 }
 
 sealed interface FolderRowUi {
@@ -67,8 +71,12 @@ class FolderViewModel @Inject constructor(
 
     private val cutoffs: Flow<Long> = settings.newFileDays.map { ResultRules.cutoff(System.currentTimeMillis(), it).also { c -> cutoff = c } }
 
-    val rows: Flow<PagingData<FolderRowUi>> = cutoffs.flatMapLatest { c ->
-        Pager(PagingConfig(pageSize = 60, enablePlaceholders = false)) { dao.folderFiles(folder, c) }.flow
+    private val _filter = kotlinx.coroutines.flow.MutableStateFlow(FolderFilter.ALL)
+    val filter: StateFlow<FolderFilter> = _filter
+    fun setFilter(f: FolderFilter) { _filter.value = f }
+
+    val rows: Flow<PagingData<FolderRowUi>> = combine(cutoffs, _filter) { c, f -> c to f }.flatMapLatest { (c, f) ->
+        Pager(PagingConfig(pageSize = 60, enablePlaceholders = false)) { dao.folderFiles(folder, c, f.grp, f.media) }.flow
             .map { page ->
                 page.map<com.diajarkoding.backupverifier.core.data.db.FolderFileRow, FolderRowUi> { r ->
                     FolderRowUi.File(

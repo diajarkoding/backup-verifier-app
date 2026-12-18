@@ -144,7 +144,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
     ) { pad ->
         val m = Modifier.padding(pad)
         NavHost(nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier) {
-            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, modifier = m) }
+            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { top("manifest") }, modifier = m) }
             composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(m) }

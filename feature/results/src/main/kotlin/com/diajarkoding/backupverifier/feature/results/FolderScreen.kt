@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,10 +43,19 @@ import com.diajarkoding.backupverifier.core.designsystem.tabular
 fun FolderScreen(onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Modifier = Modifier, vm: FolderViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val rows = vm.rows.collectAsLazyPagingItems()
+    val filter by vm.filter.collectAsStateWithLifecycle()
     Column(modifier) {
         LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.lg)) {
             item(key = "info", contentType = "info") {
                 Banner("Centang file yang ingin diproses. Semua file terpilih tetap diverifikasi penuh lebih dulu sebelum bisa dihapus.", BvTone.Pending, Modifier.padding(Spacing.screenPadding), title = s.title)
+            }
+            item(key = "filters", contentType = "filters") {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.screenPadding), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    FolderFilter.entries.forEach { f -> FilterChip(selected = filter == f, onClick = { vm.setFilter(f) }, label = { Text(f.label) }) }
+                }
+            }
+            if (rows.itemCount == 0) item(key = "empty", contentType = "empty") {
+                Text("Tidak ada file di filter ini.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.screenPadding))
             }
             items(
                 count = rows.itemCount,

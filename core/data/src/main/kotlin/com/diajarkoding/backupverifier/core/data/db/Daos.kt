@@ -113,11 +113,14 @@ abstract class ScanDao {
 interface ResultsDao {
     /** Grup: 0 = siap dihapus (VERIFIED, lama), 1 = masih baru (VERIFIED), 2 = kemungkinan cocok (perlu tahap 3). */
     @Query(
-        "SELECT id, relPath, size, lastModified, status, " +
+        "SELECT * FROM (SELECT id, relPath, size, lastModified, status, " +
             "CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END AS grp " +
-            "FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') ORDER BY grp ASC, size DESC, id ASC",
+            "FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') " +
+            "AND (:media = 0 OR (:media = 1 AND (lower(relPath) LIKE '%.jpg' OR lower(relPath) LIKE '%.jpeg' OR lower(relPath) LIKE '%.png' OR lower(relPath) LIKE '%.heic' OR lower(relPath) LIKE '%.webp' OR lower(relPath) LIKE '%.gif')) " +
+            "OR (:media = 2 AND (lower(relPath) LIKE '%.mp4' OR lower(relPath) LIKE '%.mov' OR lower(relPath) LIKE '%.mkv' OR lower(relPath) LIKE '%.3gp' OR lower(relPath) LIKE '%.webm')))) " +
+            "WHERE (:grp < 0 OR grp = :grp) ORDER BY grp ASC, size DESC, id ASC",
     )
-    fun folderFiles(folder: String, cutoff: Long): PagingSource<Int, FolderFileRow>
+    fun folderFiles(folder: String, cutoff: Long, grp: Int, media: Int): PagingSource<Int, FolderFileRow>
 
     @Query(
         "SELECT id, size, CASE WHEN lastModified >= :cutoff THEN 1 ELSE 0 END AS recent FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') " +

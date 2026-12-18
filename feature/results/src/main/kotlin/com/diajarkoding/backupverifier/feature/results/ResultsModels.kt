@@ -23,6 +23,16 @@ enum class Tone { GREEN, YELLOW, NEUTRAL, RED }
     val excludedText: String? = null,
     val newFileDays: Int = ResultRules.DEFAULT_NEW_FILE_DAYS,
     val banner: String? = null,
+    /** Ringkasan manifest/scan untuk header (diisi ResultsViewModel; buildSummary tidak tahu manifest). */
+    val manifestLabel: String? = null,
+    val manifestAgeDays: Long = 0,
+    val manifestBlocked: Boolean = false,
+    val scanText: String? = null,
+    val noScanYet: Boolean = false,
+    val readyBytes: Long = 0,
+    val totalBytes: Long = 0,
+    /** Kandidat tahap 3 (siap + kemungkinan cocok) untuk label tombol verifikasi. */
+    val verifyCount: Long = 0,
 )
 
 @Immutable data class ChipUi(val text: String, val tone: Tone)
@@ -57,6 +67,9 @@ fun buildSummary(rows: List<StatusAgeCount>, cutoff: Long, days: Int, banner: St
             card(ResultCategory.PROBABLE, "Kemungkinan cocok, belum diverifikasi penuh", "BELUM aman dihapus. Perlu verifikasi penuh (tahap 3) lebih dulu.", Tone.NEUTRAL),
             card(ResultCategory.UNSAFE, "Belum aman", "Tidak ada di backup, isi berbeda, berubah, atau tidak terbaca.", Tone.RED),
         ),
+        readyBytes = t[ResultCategory.READY]?.bytes ?: 0,
+        totalBytes = t.filterKeys { it != ResultCategory.EXCLUDED }.values.sumOf { it.bytes },
+        verifyCount = (t[ResultCategory.READY]?.files ?: 0) + (t[ResultCategory.PROBABLE]?.files ?: 0),
         excludedText = if (ex > 0) "${Format.count(ex)} file 0 byte diabaikan." else null,
         newFileDays = days,
         banner = banner,
