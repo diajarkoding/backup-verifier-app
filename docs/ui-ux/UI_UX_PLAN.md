@@ -350,3 +350,17 @@ Konvensi: **Layout** (urutan atas→bawah) · **Komponen M3** · **Interaksi** �
 | ✅ | Aturan keselamatan `4.9` dipetakan ke screen |
 
 **Total cek gagal: 0**
+
+## 9. Status implementasi (branch `ui-ux`, diuji 18 Des 2026)
+
+**Terimplementasi:** semua layar utama (01, 03–18 kecuali 02): onboarding izin, Manifest (+ dialog ditolak berisi checklist aturan, bar umur 7/30 hari), Ringkasan (grid 2×2, chip filter folder, bar storage, tombol "Verifikasi penuh N file"), Scan (progres determinate, ETA, chip termal), Belum aman, daftar file per folder dengan checkbox, Detail file, alur Verifikasi → Tinjau → sheet ketik `HAPUS` → Hasil + URUNGKAN, Sampah per batch, Riwayat per batch (filter, subheader bulan, detail), Pengaturan (hari baru, tema, warna dinamis, folder dikecualikan buatan pengguna). Transisi fade 150 ms. Aturan keselamatan tidak berubah.
+
+**Teruji di emulator Pixel 5 API 34:** 38 tes instrumentasi hijau; walk-through manual onboarding → impor manifest → pindai → verifikasi penuh → Sampah → URUNGKAN → Riwayat; mode gelap; font 200%; manifest ditolak.
+
+**Belum / sengaja tidak dikerjakan:**
+- Layar 02 (blokir legacy storage) hanya muncul di API 29; tidak bisa diuji di emulator API 34.
+- String masih tertulis langsung (Indonesia); belum dipindah ke `res/values` (id/en).
+- Dialog "Batalkan" pemindaian (layar hanya punya Jeda/Mulai).
+- Pengaturan mode hemat panas & notifikasi progres. Metode hapus bawaan sengaja tidak dibuat: bawaan "permanen" melemahkan aturan S6 (Sampah sebagai bawaan).
+- Dialog konflik nama saat memulihkan; kegagalan hanya dilaporkan sebagai jumlah.
+- TalkBack, 60 Hz pada 5.000 baris, dan perangkat fisik (Realme X) belum diuji.
