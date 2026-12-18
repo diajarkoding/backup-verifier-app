@@ -14,12 +14,17 @@ cnt = db.execute("select status,count(*),coalesce(sum(size),0) from local_file g
 for s, n, b in cnt: print("  %-20s %8d file %9.2f GB" % (s, n, b / 1e9))
 tot = db.execute("select count(*) from local_file").fetchone()[0]; print("  total baris:", tot)
 
-# 1) VERIFIED: ukuran <= 48 KiB, (size, fullHash) ada di manifest
+# 1) VERIFIED: (size, fullHash 32 byte) ada di manifest (file kecil dari tahap 2, file besar dari tahap 3)
 rows = db.execute("select path,size,fullHash,matchedRelPath from local_file where status='VERIFIED'").fetchall()
 for p, sz, fh, rel in rows:
-    if sz > SMALL: fail("VERIFIED di atas 48 KiB: %s (%d)" % (p, sz))
+    # File > 48 KiB boleh VERIFIED hanya bila SHA-256 penuh dihitung (tahap 3 / verifikasi otomatis): fullHash wajib ada dan cocok.
     if fh is None or len(fh) != 32 or not m.execute("select 1 from entry where size=? and sha256=?", (sz, fh)).fetchone(): fail("VERIFIED tanpa pasangan (size,sha256) di manifest: " + p)
 print("VERIFIED diperiksa:", len(rows))
+# 1b) alasan NOT_IN_MANIFEST konsisten dengan manifest (NO_SIZE => ukuran tak ada; SAME_SIZE_* => ukuran ada)
+msizes = {r[0] for r in m.execute("select distinct size from entry")}
+for p, sz, err in db.execute("select path,size,error from local_file where status='NOT_IN_MANIFEST'").fetchall():
+    if err == "NO_SIZE" and sz in msizes: fail("NO_SIZE tapi ukuran ada di manifest: " + p)
+    if err in ("SAME_SIZE_DIFF_PARTIAL", "SAME_SIZE_DIFF_HASH") and sz not in msizes: fail("%s tapi ukuran tak ada di manifest: %s" % (err, p))
 # 2) PROBABLE_MATCH: (size, partial) ada di manifest; tak punya fullHash
 rows = db.execute("select path,size,partialHash,fullHash from local_file where status='PROBABLE_MATCH'").fetchall()
 for p, sz, ph, fh in rows:
