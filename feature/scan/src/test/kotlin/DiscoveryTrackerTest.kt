@@ -42,8 +42,14 @@ class DiscoveryTrackerTest {
         assertTrue(d.update(2, 1, 6_000))
     }
 
-    @Test fun format_laju_file() {
-        assertEquals("1.250 file/dtk", Format.fileRate(1249.6))
-        assertEquals("0 file/dtk", Format.fileRate(0.0))
+    @Test fun format_laju_file_mengikuti_locale() {
+        val old = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("id-ID"))
+            assertEquals("1.250", Format.rate(1249.6))
+            java.util.Locale.setDefault(java.util.Locale.US)
+            assertEquals("1,250", Format.rate(1249.6))
+            assertEquals("0", Format.rate(0.0))
+        } finally { java.util.Locale.setDefault(old) }
     }
 }

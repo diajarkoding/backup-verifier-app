@@ -10,6 +10,11 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.UnsafeCsvExporter
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
 import com.diajarkoding.backupverifier.core.data.manifest.ManifestReader
@@ -36,8 +41,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-@Immutable data class ReasonTab(val reason: UnsafeReason, val title: String, val countText: String, val count: Long)
-@Immutable data class UnsafeUi(val tabs: ImmutableList<ReasonTab>, val selected: UnsafeReason, val exporting: Boolean = false, val message: String? = null)
+@Immutable data class ReasonTab(val reason: UnsafeReason, val title: UiText, val countText: String, val count: Long)
+@Immutable data class UnsafeUi(val tabs: ImmutableList<ReasonTab>, val selected: UnsafeReason, val exporting: Boolean = false, val message: UiText? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -48,7 +53,7 @@ class UnsafeViewModel @Inject constructor(
     private val exporter: UnsafeCsvExporter,
 ) : ViewModel() {
     private val selected = MutableStateFlow(UnsafeReason.NOT_IN_MANIFEST)
-    private val ui = MutableStateFlow<Pair<Boolean, String?>>(false to null)
+    private val ui = MutableStateFlow<Pair<Boolean, UiText?>>(false to null)
 
     val state: StateFlow<UnsafeUi> = kotlinx.coroutines.flow.combine(dao.observeUnsafeCounts(UnsafeReason.entries.map { it.status }), selected, ui) { counts, sel, u ->
         val byStatus = counts.associateBy { it.status }
@@ -78,7 +83,7 @@ class UnsafeViewModel @Inject constructor(
             .map { page ->
                 page.map { r ->
                     val flag = when (reason) {
-                        UnsafeReason.MISMATCH -> if (pathInManifest(r.relPath)) "versi berbeda di backup" else null
+                        UnsafeReason.MISMATCH -> if (pathInManifest(r.relPath)) uiText(R.string.results_flag_other_version) else null
                         else -> null
                     }
                     unsafeItemUi(r.id, r.relPath, r.size, r.lastModified, flag)
@@ -95,12 +100,12 @@ class UnsafeViewModel @Inject constructor(
         viewModelScope.launch {
             val msg = try {
                 val n = withContext(Dispatchers.IO) {
-                    val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("tidak bisa membuka file tujuan")
+                    val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("cannot open destination file")
                     out.use { exporter.export(it) }
                 }
-                "Diekspor: ${Format.count(n.toLong())} baris."
+                uiText(R.string.results_export_done, Format.count(n.toLong()))
             } catch (e: Exception) {
-                "Ekspor gagal: ${e.message ?: e.javaClass.simpleName}. Berkas tujuan mungkin tidak lengkap."
+                uiText(R.string.results_export_failed, e.message ?: e.javaClass.simpleName)
             }
             ui.update { false to msg }
         }
@@ -110,10 +115,10 @@ class UnsafeViewModel @Inject constructor(
 
     private fun initialTabs() = UnsafeReason.entries.map { ReasonTab(it, title(it), "0", 0) }.toImmutableList()
 
-    private fun title(r: UnsafeReason) = when (r) {
-        UnsafeReason.NOT_IN_MANIFEST -> "Tidak ada di backup"
-        UnsafeReason.MISMATCH -> "Isi berbeda"
-        UnsafeReason.CHANGED -> "Berubah setelah hash"
-        UnsafeReason.UNREADABLE -> "Tidak terbaca"
-    }
+    private fun title(r: UnsafeReason) = uiText(when (r) {
+        UnsafeReason.NOT_IN_MANIFEST -> R.string.results_reason_not_in_manifest
+        UnsafeReason.MISMATCH -> R.string.results_reason_mismatch
+        UnsafeReason.CHANGED -> R.string.results_reason_changed
+        UnsafeReason.UNREADABLE -> R.string.results_reason_unreadable
+    })
 }

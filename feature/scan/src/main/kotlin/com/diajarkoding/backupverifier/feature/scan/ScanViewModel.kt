@@ -5,7 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.diajarkoding.backupverifier.core.data.db.ScanDao
 import com.diajarkoding.backupverifier.core.data.db.StatusCount
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.labelRes
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.model.FileStatus
+import com.diajarkoding.backupverifier.core.work.PauseReason
+import com.diajarkoding.backupverifier.core.work.ScanError
+import com.diajarkoding.backupverifier.core.work.ThermalLevel
 import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.model.ScanSessionState
 import com.diajarkoding.backupverifier.core.work.ScanController
@@ -23,30 +31,30 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 
-@Immutable data class StatusRow(val label: String, val countText: String, val sizeText: String)
+@Immutable data class StatusRow(@androidx.annotation.StringRes val labelRes: Int, val value: UiText)
 
 @Immutable
 data class ScanUi(
-    val stateText: String = "Belum pernah dipindai",
+    val stateText: UiText = UiText.Res(R.string.scan_state_never),
     val canStart: Boolean = true,
     val running: Boolean = false,
-    val filesText: String = "0 file",
+    val filesText: UiText = UiText.Plain("0"),
     val bytesText: String = "0 B",
-    val speedText: String = "-",
-    val thermalText: String = "-",
-    val pauseReason: String? = null,
+    val speedText: UiText = UiText.Plain("-"),
+    val thermal: ThermalLevel? = null,
+    val pauseReason: PauseReason? = null,
     val currentDir: String? = null,
-    val error: String? = null,
+    val error: ScanError? = null,
     val rows: List<StatusRow> = emptyList(),
     /** null = belum diketahui (indeterminate). Perkiraan: jumlah folder bertambah selama pemindaian. */
     val fraction: Float? = null,
-    val dirsText: String? = null,
-    val etaText: String? = null,
+    val dirsText: UiText? = null,
+    val etaText: UiText? = null,
     val thermalWarn: Boolean = false,
     /** Folder masih ditemukan (total bertambah): persentase belum bermakna, tampilkan bar indeterminate. */
     val discovering: Boolean = false,
-    val bytesSubText: String? = null,
-    val speedSubText: String? = null,
+    val bytesSubText: UiText? = null,
+    val speedSubText: UiText? = null,
 )
 
 @OptIn(FlowPreview::class)
@@ -79,11 +87,11 @@ class ScanViewModel @Inject constructor(
         val dDone = if (fresh) dDone0 else 0
         val dTotal = if (fresh) dTotal0 else 0
         val st = when {
-            l.running -> "Memindai…"
-            s == null -> "Belum pernah dipindai"
-            s.state == ScanSessionState.FINISHED -> "Selesai"
-            s.state == ScanSessionState.PAUSED || s.state == ScanSessionState.RUNNING -> "Dijeda (bisa dilanjutkan)"
-            else -> "Gagal"
+            l.running -> uiText(R.string.scan_state_running)
+            s == null -> uiText(R.string.scan_state_never)
+            s.state == ScanSessionState.FINISHED -> uiText(R.string.scan_state_done)
+            s.state == ScanSessionState.PAUSED || s.state == ScanSessionState.RUNNING -> uiText(R.string.scan_state_paused)
+            else -> uiText(R.string.scan_state_failed)
         }
         val files = if (l.running) l.filesSeen else s?.filesSeen ?: l.filesSeen
         val bytes = if (l.running) l.bytesRead else s?.bytesRead ?: l.bytesRead
@@ -95,34 +103,23 @@ class ScanViewModel @Inject constructor(
         val eta = if (l.running && frac != null && frac > 0.02f && s != null) {
             val elapsed = System.currentTimeMillis() - s.startedAt
             val remainMin = (elapsed * (1 - frac) / frac / 60_000).toLong()
-            if (remainMin < 1) "kurang dari 1 menit lagi" else "sekitar $remainMin menit lagi"
+            if (remainMin < 1) uiText(R.string.scan_eta_lt1) else uiPlural(R.plurals.scan_eta_min, remainMin.toInt(), remainMin)
         } else null
         ScanUi(
-            fraction = frac, discovering = discovering, dirsText = if (dTotal > 0) "Folder ${Format.count(dDone.toLong())} / ${Format.count(dTotal.toLong())}" else null, etaText = eta,
-            thermalWarn = l.thermal != "normal" && l.thermal != "-",
+            fraction = frac, discovering = discovering, dirsText = if (dTotal > 0) uiText(R.string.scan_dirs, Format.count(dDone.toLong()), Format.count(dTotal.toLong())) else null, etaText = eta,
+            thermalWarn = l.thermal != null && l.thermal != ThermalLevel.NORMAL,
             stateText = st, canStart = !l.running, running = l.running,
-            filesText = "${Format.count(files)} file", bytesText = "${Format.bytes(bytes)} dibaca",
-            bytesSubText = seenBytes.takeIf { it > 0 }?.let { "dari ${Format.bytes(it)} terlihat" },
-            speedText = if (l.running) Format.fileRate(l.filesPerSec) else "-",
-            speedSubText = if (l.running) "${Format.speed(l.mbps)} dibaca" else null, thermalText = l.thermal,
+            filesText = uiFiles(files), bytesText = Format.bytes(bytes),
+            bytesSubText = seenBytes.takeIf { it > 0 }?.let { uiText(R.string.scan_seen, Format.bytes(it)) },
+            speedText = if (l.running) uiText(R.string.scan_speed, Format.rate(l.filesPerSec)) else UiText.Plain("-"),
+            speedSubText = if (l.running) uiText(R.string.scan_speed_sub, Format.speed(l.mbps)) else null, thermal = l.thermal,
             pauseReason = l.pauseReason, currentDir = l.currentDir, error = l.error,
-            rows = sum.sortedBy { it.status.ordinal }.map { StatusRow(label(it.status), Format.count(it.n), Format.bytes(it.bytes)) },
+            rows = sum.sortedBy { it.status.ordinal }.map { StatusRow(it.status.labelRes(), uiText(R.string.scan_row, uiFiles(it.n), Format.bytes(it.bytes))) },
         )
     }.sample(250).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanUi())
 
     fun start() = controller.start()
     fun pause() = controller.pause()
-
-    private fun label(s: FileStatus) = when (s) {
-        FileStatus.VERIFIED -> "Cocok penuh (file kecil)"
-        FileStatus.PROBABLE_MATCH -> "Kemungkinan cocok"
-        FileStatus.NOT_IN_MANIFEST -> "Belum ada di backup"
-        FileStatus.SIZE_MATCH -> "Ukuran sama saja"
-        FileStatus.MISMATCH -> "Isi berbeda"
-        FileStatus.CHANGED_SINCE_HASH -> "Ditunda / berubah"
-        FileStatus.UNREADABLE -> "Tidak terbaca"
-        FileStatus.EXCLUDED -> "Dikecualikan (0 byte)"
-    }
 }
 
 /**

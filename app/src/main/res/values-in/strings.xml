@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Backup Verifier</string>
+    <string name="nav_results">Ringkasan</string>
+    <string name="nav_manifest">Manifest</string>
+    <string name="nav_trash">Sampah</string>
+    <string name="nav_log">Riwayat</string>
+    <string name="title_scan">Memindai storage</string>
+    <string name="title_batch">Isi batch</string>
+    <string name="title_pick_files">Pilih file</string>
+    <string name="title_file_detail">Detail file</string>
+    <string name="title_unsafe">Belum aman</string>
+    <string name="title_delete">Verifikasi &amp; hapus</string>
+    <string name="title_result">Hasil penghapusan</string>
+    <string name="onb_headline">Hapus file HP dengan bukti, bukan tebakan</string>
+    <string name="onb_intro">Backup Verifier membandingkan file di HP dengan manifest backup dari laptop. Semua berjalan offline; tidak ada data yang dikirim ke mana pun.</string>
+    <string name="onb_step1_title">1. Izinkan akses file</string>
+    <string name="onb_step1_body">Dibutuhkan untuk membaca isi file saat verifikasi. Folder Android/ dan folder berawalan titik tidak pernah disentuh.</string>
+    <string name="onb_step2_title">2. Impor manifest dari laptop</string>
+    <string name="onb_step2_body">Setelah izin diberikan, impor manifest.bvm lalu pindai storage.</string>
+    <string name="onb_permission_missing">Izin akses storage belum diberikan.</string>
+    <string name="onb_permission_incomplete">Izin belum lengkap</string>
+    <string name="onb_allow">Izinkan akses</string>
+    <string name="legacy_title">Mode storage lama tidak aktif</string>
+    <string name="legacy_body">Perangkat ini tidak mengizinkan akses penuh ke storage di Android 10, jadi pemindaian dan penghapusan dihentikan demi keamanan. Data Anda tidak diubah.</string>
+    <string name="legacy_diag">Info diagnostik</string>
+    <string name="legacy_saf">Dukungan lewat pemilih folder (SAF) direncanakan di versi berikutnya.</string>
+    <string name="legacy_copy">Salin info diagnostik</string>
+    <string name="legacy_close">Tutup app</string>
+    <string name="set_safety">Keselamatan</string>
+    <string name="set_new_note">File baru tidak ikut “Siap dihapus” dan dihitung terpisah. Rentang 0–90 hari.</string>
+    <string name="set_never_title">Folder yang tidak pernah disentuh</string>
+    <string name="set_never_list">🔒 Android/ · folder berawalan titik · file 0 byte</string>
+    <string name="set_never_note">Bawaan sistem dan tidak bisa diubah.</string>
+    <string name="set_excl_title">Folder yang dikecualikan (buatan Anda)</string>
+    <string name="set_excl_note">Folder ini dan isinya dilewati pada pemindaian berikutnya. Contoh: Download/Sementara</string>
+    <string name="set_remove">Hapus</string>
+    <string name="set_path_label">Path relatif dari root storage</string>
+    <string name="set_path_invalid">Path tidak valid. Contoh: Download/Sementara</string>
+    <string name="set_add_excl">Tambah pengecualian</string>
+    <string name="set_method_title">Metode hapus bawaan</string>
+    <string name="set_method_note">Pindah ke Sampah (bisa dipulihkan). Hapus permanen selalu butuh ketik HAPUS.</string>
+    <string name="set_appearance">Tampilan</string>
+    <string name="set_theme">Tema</string>
+    <string name="set_theme_system">Sistem</string>
+    <string name="set_theme_light">Terang</string>
+    <string name="set_theme_dark">Gelap</string>
+    <string name="set_dynamic">Warna dinamis</string>
+    <string name="set_dynamic_on">Ikuti warna wallpaper. Warna status (aman/peringatan) tetap konsisten.</string>
+    <string name="set_dynamic_off">Butuh Android 12 atau lebih baru.</string>
+    <string name="set_about">Tentang</string>
+    <string name="set_version">Versi</string>
+    <string name="set_about_note">Backup Verifier bekerja sepenuhnya offline. Tidak ada penghapusan otomatis atau terjadwal.</string>
+    <plurals name="set_new_if">
+        <item quantity="other">File dianggap baru jika berumur &lt; %1$d hari</item>
+    </plurals>
+    <plurals name="set_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+</resources>

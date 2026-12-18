@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_state_never">Never scanned</string>
+    <string name="scan_state_running">Scanning…</string>
+    <string name="scan_state_done">Done</string>
+    <string name="scan_state_paused">Paused (can be resumed)</string>
+    <string name="scan_state_failed">Failed</string>
+    <string name="scan_eta_lt1">less than 1 minute left</string>
+    <string name="scan_dirs">Folders %1$s / %2$s</string>
+    <string name="scan_seen">of %1$s seen</string>
+    <string name="scan_speed">%1$s files/s</string>
+    <string name="scan_speed_sub">%1$s read</string>
+    <string name="scan_row">%1$s · %2$s</string>
+    <string name="scan_err_title">The scan cannot start</string>
+    <string name="scan_err_legacy">Legacy storage mode is not active on this device (isExternalStorageLegacy=false). The scan was stopped; a SAF fallback is not available in the MVP.</string>
+    <string name="scan_err_permission">Storage access has not been granted.</string>
+    <string name="scan_err_manifest">There is no manifest yet. Import a manifest first.</string>
+    <string name="scan_err_busy">Cannot scan: %1$s is running.</string>
+    <string name="scan_op_scan">a scan</string>
+    <string name="scan_op_verify">full verification</string>
+    <string name="scan_op_delete">delete/restore/empty trash</string>
+    <string name="scan_op_other">another operation</string>
+    <string name="scan_pause_banner">Paused automatically: %1$s. It will resume when conditions improve.</string>
+    <string name="scan_pause_hot">The device is too hot (%1$s)</string>
+    <string name="scan_pause_battery_low">Battery below 15%</string>
+    <string name="scan_pause_battery_hot">Battery temperature %1$s°C (&gt;= 42°C)</string>
+    <string name="scan_thermal_none">-</string>
+    <string name="scan_thermal_normal">normal</string>
+    <string name="scan_thermal_light">light</string>
+    <string name="scan_thermal_moderate">moderate (throttled)</string>
+    <string name="scan_thermal_severe">severe (paused)</string>
+    <string name="scan_thermal_critical">critical (paused)</string>
+    <string name="scan_thermal_emergency">emergency (paused)</string>
+    <string name="scan_thermal_shutdown">shutdown (paused)</string>
+    <string name="scan_discovering">Discovering folders…</string>
+    <string name="scan_counting">Counting folders…</string>
+    <string name="scan_progress_desc">Scan progress %1$d percent</string>
+    <string name="scan_tile_files">Files checked</string>
+    <string name="scan_tile_bytes">Data read</string>
+    <string name="scan_tile_speed">Speed</string>
+    <string name="scan_tile_thermal">Thermal</string>
+    <string name="scan_safe_close">Safe to close: the scan runs in the background and can be resumed.</string>
+    <string name="scan_pause">Pause</string>
+    <string name="scan_start">Start / resume</string>
+    <string name="scan_partial">Interim results</string>
+    <plurals name="scan_eta_min">
+        <item quantity="one">about %1$d minute left</item>
+        <item quantity="other">about %1$d minutes left</item>
+    </plurals>
+</resources>

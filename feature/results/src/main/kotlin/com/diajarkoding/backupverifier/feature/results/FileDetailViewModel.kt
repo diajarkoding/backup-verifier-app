@@ -4,6 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.db.LocalFileEntity
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
 import com.diajarkoding.backupverifier.core.model.FileStatus
@@ -20,11 +25,11 @@ import kotlinx.coroutines.launch
 
 enum class StepState { DONE, PENDING, FAILED }
 
-@Immutable data class EvidenceStep(val title: String, val state: StepState, val stateText: String, val detail: String?)
+@Immutable data class EvidenceStep(val title: UiText, val state: StepState, val stateText: UiText, val detail: String?)
 
 @Immutable
 data class FileDetailUi(
-    val name: String, val sizeText: String, val statusText: String, val tone: Tone,
+    val name: String, val sizeText: String, val statusText: UiText, val tone: Tone,
     val phonePath: String, val backupPath: String?, val modifiedText: String,
     val steps: List<EvidenceStep>, val hash: String?, val hashedAtText: String?, val error: String?,
 )
@@ -35,41 +40,41 @@ sealed interface DetailState {
     data class Ready(val ui: FileDetailUi) : DetailState
 }
 
-private val WHEN = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.forLanguageTag("id-ID")).withZone(ZoneId.systemDefault())
+private fun whenFmt() = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.getDefault()).withZone(ZoneId.systemDefault())
 private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 /** Hash dikelompokkan per 4 karakter agar mudah dibandingkan mata. */
 fun ByteArray.groupedHex(): String = hex().chunked(4).joinToString(" ")
 
 fun fileDetailUi(f: LocalFileEntity): FileDetailUi {
     val (statusText, tone) = when (f.status) {
-        FileStatus.VERIFIED -> "Terverifikasi" to Tone.GREEN
-        FileStatus.PROBABLE_MATCH, FileStatus.SIZE_MATCH -> "Kemungkinan cocok" to Tone.NEUTRAL
-        FileStatus.NOT_IN_MANIFEST -> "Tidak ada di backup" to Tone.RED
-        FileStatus.MISMATCH -> "Isi berbeda" to Tone.RED
-        FileStatus.CHANGED_SINCE_HASH -> "Berubah setelah hash" to Tone.RED
-        FileStatus.UNREADABLE -> "Tidak terbaca" to Tone.RED
-        FileStatus.EXCLUDED -> "Dikecualikan" to Tone.NEUTRAL
+        FileStatus.VERIFIED -> uiText(R.string.results_st_verified) to Tone.GREEN
+        FileStatus.PROBABLE_MATCH, FileStatus.SIZE_MATCH -> uiText(R.string.results_st_probable) to Tone.NEUTRAL
+        FileStatus.NOT_IN_MANIFEST -> uiText(R.string.results_reason_not_in_manifest) to Tone.RED
+        FileStatus.MISMATCH -> uiText(R.string.results_reason_mismatch) to Tone.RED
+        FileStatus.CHANGED_SINCE_HASH -> uiText(R.string.results_reason_changed) to Tone.RED
+        FileStatus.UNREADABLE -> uiText(R.string.results_reason_unreadable) to Tone.RED
+        FileStatus.EXCLUDED -> uiText(R.string.results_st_excluded) to Tone.NEUTRAL
     }
     val failed = f.status in setOf(FileStatus.MISMATCH, FileStatus.CHANGED_SINCE_HASH, FileStatus.UNREADABLE)
     val sizeMatched = f.status != FileStatus.NOT_IN_MANIFEST
     val pfDone = f.partialHash != null
     val fullDone = f.fullHash != null
     val steps = listOf(
-        EvidenceStep("Tahap 1 · Ukuran", if (sizeMatched) StepState.DONE else StepState.FAILED, if (sizeMatched) "Cocok" else "Tidak ada ukuran sama di backup", "${Format.bytes(f.size)} (${Format.count(f.size)} byte)"),
-        EvidenceStep("Tahap 2 · Sidik jari parsial", if (pfDone) StepState.DONE else StepState.PENDING, if (pfDone) "Dihitung" else "Belum", f.partialHash?.groupedHex()),
+        EvidenceStep(uiText(R.string.results_step1), if (sizeMatched) StepState.DONE else StepState.FAILED, uiText(if (sizeMatched) R.string.results_step1_ok else R.string.results_step1_fail), "${Format.bytes(f.size)} (${Format.count(f.size)} byte)"),
+        EvidenceStep(uiText(R.string.results_step2), if (pfDone) StepState.DONE else StepState.PENDING, uiText(if (pfDone) R.string.results_step2_done else R.string.results_step_not_yet), f.partialHash?.groupedHex()),
         EvidenceStep(
-            "Tahap 3 · SHA-256 penuh",
+            uiText(R.string.results_step3),
             when { fullDone && f.status == FileStatus.VERIFIED -> StepState.DONE; failed && fullDone -> StepState.FAILED; else -> StepState.PENDING },
-            when { f.status == FileStatus.VERIFIED -> "Cocok dengan backup"; failed && fullDone -> "Tidak cocok / berubah"; else -> "Belum" },
+            uiText(when { f.status == FileStatus.VERIFIED -> R.string.results_step3_ok; failed && fullDone -> R.string.results_step3_fail; else -> R.string.results_step_not_yet }),
             null,
         ),
     )
     return FileDetailUi(
         name = f.relPath.substringAfterLast('/').ifEmpty { f.relPath }, sizeText = Format.bytes(f.size), statusText = statusText, tone = tone,
         phonePath = f.relPath, backupPath = f.matchedRelPath,
-        modifiedText = if (f.lastModified > 0) WHEN.format(Instant.ofEpochMilli(f.lastModified)) else "-",
+        modifiedText = if (f.lastModified > 0) whenFmt().format(Instant.ofEpochMilli(f.lastModified)) else "-",
         steps = steps, hash = f.fullHash?.groupedHex(),
-        hashedAtText = f.fullHashedAt?.let { WHEN.format(Instant.ofEpochMilli(it)) }, error = f.error,
+        hashedAtText = f.fullHashedAt?.let { whenFmt().format(Instant.ofEpochMilli(it)) }, error = f.error,
     )
 }
 

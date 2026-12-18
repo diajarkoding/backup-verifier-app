@@ -1,6 +1,9 @@
 import com.diajarkoding.backupverifier.core.data.db.StatusAgeCount
 import com.diajarkoding.backupverifier.core.model.FileStatus
 import com.diajarkoding.backupverifier.core.model.ResultCategory
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
+import com.diajarkoding.backupverifier.feature.results.R
 import com.diajarkoding.backupverifier.feature.results.buildSummary
 import com.diajarkoding.backupverifier.feature.results.totalsByCategory
 import org.junit.Assert.assertEquals
@@ -26,8 +29,11 @@ class ResultsModelsTest {
 
     @Test fun kartu_hanya_VERIFIED_yang_hijau() {
         val s = buildSummary(rows, cut, 30, null)
-        assertEquals(listOf("Siap dihapus", "Sudah terbackup, masih baru (< 30 hari)", "Kemungkinan cocok, belum diverifikasi penuh", "Belum aman"), s.cards.map { it.title })
+        assertEquals(
+            listOf(uiText(R.string.results_card_ready), uiPlural(R.plurals.results_card_recent, 30, 30), uiText(R.string.results_card_probable), uiText(R.string.results_card_unsafe)),
+            s.cards.map { it.title },
+        )
         assertEquals("1 KB", s.cards[0].bytesText)
-        assertEquals("9 file 0 byte diabaikan.", s.excludedText)
+        assertEquals(uiPlural(R.plurals.results_excluded, 9, "9"), s.excludedText)
     }
 }

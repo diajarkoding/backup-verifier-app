@@ -24,24 +24,23 @@ class ScanRunner @Inject constructor(
     /** API 29 tanpa mode storage legacy: layar blokir terminal (mockup 02). */
     fun legacyBlocked(): Boolean = Build.VERSION.SDK_INT == 29 && !Environment.isExternalStorageLegacy()
 
-    /** Prasyarat keselamatan (prompt 4.2). Mengembalikan pesan kesalahan atau null bila siap. */
-    fun precondition(): String? {
-        if (Build.VERSION.SDK_INT == 29 && !Environment.isExternalStorageLegacy()) {
-            return "Mode storage legacy tidak aktif di perangkat ini (isExternalStorageLegacy=false). Pemindaian dihentikan; cadangan via SAF belum tersedia di MVP."
-        }
+    /** Prasyarat keselamatan (prompt 4.2). Mengembalikan kode kesalahan atau null bila siap. */
+    fun precondition(): ScanErrorKind? {
+        if (Build.VERSION.SDK_INT == 29 && !Environment.isExternalStorageLegacy()) return ScanErrorKind.LEGACY_OFF
         val ok = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
         else ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.READ_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        return if (ok) null else "Izin akses storage belum diberikan."
+        return if (ok) null else ScanErrorKind.NO_PERMISSION
     }
 
     /** @return true bila selesai, false bila dijeda. Melempar bila tidak bisa mulai. */
     suspend fun run(beforeDir: (suspend (String) -> Unit)? = null): Boolean {
-        precondition()?.let { msg -> status.update { it.copy(error = msg, running = false) }; throw IllegalStateException(msg) }
-        val m = manifests.active() ?: "Belum ada manifest. Impor manifest dulu.".let { msg -> status.update { it.copy(error = msg) }; throw IllegalStateException(msg) }
+        precondition()?.let { k -> status.update { it.copy(error = ScanError(k), running = false) }; throw IllegalStateException("prasyarat pindai: $k") }
+        val m = manifests.active()
+        if (m == null) { status.update { it.copy(error = ScanError(ScanErrorKind.NO_MANIFEST)) }; throw IllegalStateException("prasyarat pindai: NO_MANIFEST") }
         if (!lock.tryAcquire(com.diajarkoding.backupverifier.core.data.delete.Operation.SCAN)) {
-            val msg = "Tidak bisa memindai: ${lock.current.value?.label ?: "operasi lain"} sedang berjalan."
-            status.update { it.copy(error = msg, running = false) }
-            throw IllegalStateException(msg)
+            val busy = lock.current.value
+            status.update { it.copy(error = ScanError(ScanErrorKind.BUSY, busy), running = false) }
+            throw IllegalStateException("prasyarat pindai: BUSY ${busy ?: ""}")
         }
         val reader = ManifestReader(manifests.fileOf(m), m.partialSpec)
         try {

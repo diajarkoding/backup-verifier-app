@@ -4,6 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.db.DeleteDao
 import com.diajarkoding.backupverifier.core.data.delete.TrashRepository
 import com.diajarkoding.backupverifier.core.model.DeleteMethod
@@ -20,7 +25,7 @@ import kotlinx.coroutines.launch
 data class ResultUi(
     val loading: Boolean = true, val batchId: String = "", val permanent: Boolean = false,
     val ok: Long = 0, val okBytes: Long = 0, val skipped: Long = 0, val failed: Long = 0, val pending: Long = 0,
-    val undoing: Boolean = false, val undone: Boolean = false, val message: String? = null,
+    val undoing: Boolean = false, val undone: Boolean = false, val message: UiText? = null,
     /** Sisa file batch ini yang masih di Sampah; -1 = belum dihitung ulang. */
     val inTrash: Long = -1,
 ) {
@@ -40,8 +45,8 @@ fun summarize(batchId: String, method: DeleteMethod?, rows: List<com.diajarkodin
 /** Hasil URUNGKAN dihitung dari sisa isi Sampah, bukan dari angka hasil pemulihan saja (pemulihan parsial tetap bisa diulang). */
 fun ResultUi.afterUndo(remaining: Long, ok: Int, failed: Int, refused: String?): ResultUi = copy(
     undoing = false, inTrash = remaining, undone = refused == null && failed == 0 && remaining == 0L,
-    message = refused?.let { "Ditolak: $it" }
-        ?: "Dipulihkan: $ok berhasil, $failed gagal." + if (remaining > 0) " Masih ${Format.count(remaining)} file di Sampah." else " Lihat Riwayat untuk rinciannya.",
+    message = refused?.let { uiText(R.string.delete_refused, it) }
+        ?: uiText(R.string.delete_restored, ok, failed, if (remaining > 0) uiText(R.string.delete_restored_remaining, uiFiles(remaining)) else uiText(R.string.delete_restored_see_log)),
 )
 
 @HiltViewModel

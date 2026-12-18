@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 @Immutable
-data class HomeUi(val permissionOk: Boolean = false, val permissionText: String = "", val manifestText: String = "Belum ada manifest", val hasManifest: Boolean = false, val legacyBlocked: Boolean = false, val loaded: Boolean = false)
+data class HomeUi(val permissionOk: Boolean = false, val hasManifest: Boolean = false, val legacyBlocked: Boolean = false, val loaded: Boolean = false)
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(manifests: ManifestRepository, private val scan: ScanController) : ViewModel() {
@@ -24,11 +24,9 @@ class HomeViewModel @Inject constructor(manifests: ManifestRepository, private v
         val pre = scan.precondition()
         HomeUi(
             permissionOk = pre == null,
-            permissionText = pre ?: "Akses storage siap",
             loaded = true,
             hasManifest = m != null,
             legacyBlocked = scan.legacyBlocked(),
-            manifestText = m?.let { "${it.label} (${it.entryCount} entri)" } ?: "Belum ada manifest",
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUi())
 

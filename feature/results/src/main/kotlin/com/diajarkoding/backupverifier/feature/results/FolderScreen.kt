@@ -32,6 +32,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.diajarkoding.backupverifier.core.designsystem.asString
+import com.diajarkoding.backupverifier.core.designsystem.R as Ds
+import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.designsystem.Banner
 import com.diajarkoding.backupverifier.core.designsystem.BvTone
 import com.diajarkoding.backupverifier.core.designsystem.Spacing
@@ -47,15 +52,15 @@ fun FolderScreen(onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Mod
     Column(modifier) {
         LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.lg)) {
             item(key = "info", contentType = "info") {
-                Banner("Centang file yang ingin diproses. Semua file terpilih tetap diverifikasi penuh lebih dulu sebelum bisa dihapus.", BvTone.Pending, Modifier.padding(Spacing.screenPadding), title = s.title)
+                Banner(stringResource(R.string.results_folder_info), BvTone.Pending, Modifier.padding(Spacing.screenPadding), title = s.title.asString())
             }
             item(key = "filters", contentType = "filters") {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.screenPadding), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    FolderFilter.entries.forEach { f -> FilterChip(selected = filter == f, onClick = { vm.setFilter(f) }, label = { Text(f.label) }) }
+                    FolderFilter.entries.forEach { f -> FilterChip(selected = filter == f, onClick = { vm.setFilter(f) }, label = { Text(stringResource(f.labelRes)) }) }
                 }
             }
             if (rows.itemCount == 0) item(key = "empty", contentType = "empty") {
-                Text("Tidak ada file di filter ini.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.screenPadding))
+                Text(stringResource(R.string.results_folder_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.screenPadding))
             }
             items(
                 count = rows.itemCount,
@@ -72,11 +77,11 @@ fun FolderScreen(onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Mod
         Surface(tonalElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().padding(Spacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Column(Modifier.weight(1f)) {
-                    Text("${s.selectedCount} dipilih", style = MaterialTheme.typography.titleSmall.tabular())
+                    Text(stringResource(R.string.results_selected, s.selectedCount), style = MaterialTheme.typography.titleSmall.tabular())
                     Text(s.selectedBytesText, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (s.selectedCount > 0) TextButton(onClick = vm::clear) { Text("Batal") }
-                Button(onClick = onVerify, enabled = s.selectedCount > 0) { Text("Verifikasi & tinjau") }
+                if (s.selectedCount > 0) TextButton(onClick = vm::clear) { Text(stringResource(Ds.string.bv_cancel)) }
+                Button(onClick = onVerify, enabled = s.selectedCount > 0) { Text(stringResource(R.string.results_verify_review)) }
             }
         }
     }
@@ -86,33 +91,36 @@ fun FolderScreen(onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Mod
 private fun GroupHeader(g: GroupUi, onToggle: () -> Unit) {
     val state = when { g.selected == 0 -> ToggleableState.Off; g.selected.toLong() >= g.count -> ToggleableState.On; else -> ToggleableState.Indeterminate }
     val tone = when (g.grp) { Grp.READY -> BvTone.Safe; Grp.RECENT -> BvTone.Fresh; else -> BvTone.Pending }
+    val title = g.title.asString()
+    val groupDesc = stringResource(R.string.results_group_desc, title, pluralStringResource(Ds.plurals.bv_files, g.count.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), Format.count(g.count)), g.bytesText)
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(start = Spacing.sm, end = Spacing.screenPadding, top = Spacing.xs, bottom = Spacing.xs).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TriStateCheckbox(
             state = state, onClick = null, modifier = Modifier.padding(Spacing.md)
-                .semantics { contentDescription = "Pilih semua ${g.title}, ${g.count} file, ${g.bytesText}" },
+                .semantics { contentDescription = groupDesc },
         )
         Column(Modifier.weight(1f)) {
-            Text(g.title, style = MaterialTheme.typography.titleSmall)
-            Text(g.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(g.note.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        StatusChip("${g.count} · ${g.bytesText}", tone)
+        StatusChip("${Format.count(g.count)} · ${g.bytesText}", tone)
     }
 }
 
 @Composable
 private fun FileRow(f: FolderRowUi.File, selected: Boolean, onToggle: () -> Unit, onOpen: () -> Unit) {
+    val stateDesc = stringResource(if (selected) R.string.results_state_selected else R.string.results_state_unselected)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onOpen).padding(end = Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
             checked = selected, onCheckedChange = { onToggle() },
-            modifier = Modifier.padding(horizontal = Spacing.sm).semantics { stateDescription = if (selected) "dipilih" else "tidak dipilih" },
+            modifier = Modifier.padding(horizontal = Spacing.sm).semantics { stateDescription = stateDesc },
         )
         Column(Modifier.weight(1f)) {
             Text(f.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(f.detail, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(f.detail.asString(), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (f.recent) StatusChip("Baru", BvTone.Fresh)
+        if (f.recent) StatusChip(stringResource(R.string.results_chip_new), BvTone.Fresh)
     }
 }

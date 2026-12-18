@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_filter_all">Semua</string>
+    <string name="log_filter_trash">Sampah</string>
+    <string name="log_filter_permanent">Permanen</string>
+    <string name="log_filter_failed">Gagal</string>
+    <string name="log_method_trash">Ke Sampah</string>
+    <string name="log_method_permanent">Hapus permanen</string>
+    <string name="log_method_restore">Pulihkan</string>
+    <string name="log_chip_pending">%1$d menunggu</string>
+    <string name="log_chip_failed">%1$d gagal</string>
+    <string name="log_chip_skipped">%1$d dilewati</string>
+    <string name="log_chip_ok">OK</string>
+    <string name="log_batch_title">%1$s · %2$s</string>
+    <string name="log_batch_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="log_root">(root)</string>
+    <string name="log_exported">Diekspor: %1$s baris.</string>
+    <string name="log_export_failed">Ekspor gagal: %1$s</string>
+    <string name="log_cannot_open">tidak bisa membuka tujuan</string>
+    <string name="log_out_pending">MENUNGGU</string>
+    <string name="log_out_failed">GAGAL</string>
+    <string name="log_out_skipped">DILEWATI (berubah)</string>
+    <string name="log_export">Ekspor riwayat ke CSV</string>
+    <string name="log_empty">Belum ada penghapusan.</string>
+    <string name="log_csv_name">riwayat-hapus.csv</string>
+</resources>

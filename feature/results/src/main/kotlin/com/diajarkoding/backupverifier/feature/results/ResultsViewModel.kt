@@ -7,6 +7,11 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.SettingsRepository
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
 import com.diajarkoding.backupverifier.core.data.db.ScanDao
@@ -26,8 +31,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private val SCAN_FMT = java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.forLanguageTag("id-ID"))
-
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ResultsViewModel @Inject constructor(
@@ -45,15 +48,15 @@ class ResultsViewModel @Inject constructor(
     val summary: StateFlow<SummaryUi> = cutoff.flatMapLatest { (d, c) ->
         combine(dao.observeStatusAge(c), scanDao.observeLatestSession(), manifests.observeActive()) { rows, session, man ->
             val banner = when {
-                session == null && rows.isEmpty() -> "Belum ada hasil. Impor manifest lalu jalankan pemindaian."
-                session != null && session.state != ScanSessionState.FINISHED -> "Pemindaian belum selesai: angka masih sementara."
+                session == null && rows.isEmpty() -> uiText(R.string.results_banner_none)
+                session != null && session.state != ScanSessionState.FINISHED -> uiText(R.string.results_banner_unfinished)
                 else -> null
             }
             val ageDays = man?.let { (System.currentTimeMillis() - it.createdAt) / ResultRules.DAY_MS } ?: 0
             buildSummary(rows, c, d, banner).copy(
                 manifestLabel = man?.label, manifestAgeDays = ageDays,
                 manifestBlocked = man != null && System.currentTimeMillis() - man.createdAt > DeletionGate.MANIFEST_MAX_AGE_MS,
-                scanText = session?.let { s -> (s.finishedAt ?: s.startedAt).let { ts -> "Pindai: " + SCAN_FMT.format(java.util.Date(ts)) } },
+                scanText = session?.let { s -> (s.finishedAt ?: s.startedAt).let { ts -> uiText(R.string.results_scan_at, java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts))) } },
                 noScanYet = session == null && rows.isEmpty(),
             )
         }

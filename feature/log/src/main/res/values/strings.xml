@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_filter_all">All</string>
+    <string name="log_filter_trash">Trash</string>
+    <string name="log_filter_permanent">Permanent</string>
+    <string name="log_filter_failed">Failed</string>
+    <string name="log_method_trash">To Trash</string>
+    <string name="log_method_permanent">Delete permanently</string>
+    <string name="log_method_restore">Restore</string>
+    <string name="log_chip_pending">%1$d pending</string>
+    <string name="log_chip_failed">%1$d failed</string>
+    <string name="log_chip_skipped">%1$d skipped</string>
+    <string name="log_chip_ok">OK</string>
+    <string name="log_batch_title">%1$s · %2$s</string>
+    <string name="log_batch_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="log_root">(root)</string>
+    <string name="log_exported">Exported: %1$s rows.</string>
+    <string name="log_export_failed">Export failed: %1$s</string>
+    <string name="log_cannot_open">cannot open the destination</string>
+    <string name="log_out_pending">PENDING</string>
+    <string name="log_out_failed">FAILED</string>
+    <string name="log_out_skipped">SKIPPED (changed)</string>
+    <string name="log_export">Export history to CSV</string>
+    <string name="log_empty">No deletions yet.</string>
+    <string name="log_csv_name">deletion-history.csv</string>
+</resources>

@@ -9,7 +9,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.SettingsRepository
+import com.diajarkoding.backupverifier.core.data.delete.Operation
 import com.diajarkoding.backupverifier.core.data.db.CountBytes
 import com.diajarkoding.backupverifier.core.data.db.DeleteDao
 import com.diajarkoding.backupverifier.core.data.db.ScanDao
@@ -53,24 +59,24 @@ enum class Phase { IDLE, VERIFYING, VERIFIED, DELETING, DONE }
 @Immutable
 data class DeleteUi(
     val phase: Phase = Phase.IDLE,
-    val manifestText: String = "",
-    val blockReason: String? = null,
-    val scopeText: String = "",
+    val manifestText: UiText = UiText.Plain(""),
+    val blockReason: UiText? = null,
+    val scopeText: UiText = UiText.Plain(""),
     val includeRecent: Boolean = false,
     val newFileDays: Int = ResultRules.DEFAULT_NEW_FILE_DAYS,
-    val progressText: String? = null,
-    val verifySummary: String? = null,
-    val readyText: String = "",
-    val recentText: String = "",
-    val selectedText: String = "",
+    val progressText: UiText? = null,
+    val verifySummary: UiText? = null,
+    val readyText: UiText = UiText.Plain(""),
+    val recentText: UiText = UiText.Plain(""),
+    val selectedText: UiText = UiText.Plain(""),
     val canVerify: Boolean = false,
     val canDelete: Boolean = false,
     val permanent: Boolean = false,
     val typed: String = "",
     val thumbs: ImmutableList<Thumb> = persistentListOf(),
-    val resultText: String? = null,
+    val resultText: UiText? = null,
     /** Teks pilihan eksplisit dari daftar folder; null = tanpa pilihan (semua kandidat). */
-    val selectionText: String? = null,
+    val selectionText: UiText? = null,
     // Progres tahap 3 (mockup 10)
     val vDone: Int = 0, val vTotal: Long = 0, val vVerified: Int = 0, val vMismatch: Int = 0, val vChanged: Int = 0,
     val vBytesText: String = "0 B", val vTotalBytesText: String = "0 B", val vFraction: Float? = null,
@@ -85,8 +91,8 @@ internal data class Local(
     val phase: Phase = Phase.IDLE, val session: String? = null, val cutoff: Long = 0, val includeRecent: Boolean = false,
     /** Dibekukan saat verifikasi: dipakai verifier, eksekutor, dan hitungan "siap dihapus". TIDAK mengubah sakelar [includeRecent] milik pengguna. */
     val sessionIncludeRecent: Boolean = false,
-    val permanent: Boolean = false, val typed: String = "", val scope: CountBytes = CountBytes(0, 0), val progress: String? = null,
-    val verifySummary: String? = null, val result: String? = null, val manifestText: String = "", val block: String? = null,
+    val permanent: Boolean = false, val typed: String = "", val scope: CountBytes = CountBytes(0, 0), val progress: UiText? = null,
+    val verifySummary: UiText? = null, val result: UiText? = null, val manifestText: UiText = UiText.Plain(""), val block: UiText? = null,
     val thumbs: List<Thumb> = emptyList(),
     val vp: com.diajarkoding.backupverifier.core.work.Stage3Progress? = null, val resultBatch: String? = null,
 )
@@ -125,14 +131,14 @@ class DeleteViewModel @Inject constructor(
         val o = or.first; val r = or.second
         val selected = if (l.sessionIncludeRecent) CountBytes(o.n + r.n, o.bytes + r.bytes) else o
         val ready = l.session != null && l.phase in setOf(Phase.VERIFIED, Phase.DONE)
-        val blocked = l.block ?: busy?.let { "Sedang berjalan: ${it.label}" }
+        val blocked = l.block ?: busy?.let { uiText(R.string.delete_busy, uiText(when (it) { Operation.SCAN -> R.string.delete_op_scan; Operation.VERIFY -> R.string.delete_op_verify; Operation.DELETE -> R.string.delete_op_delete })) }
         DeleteUi(
             phase = l.phase, manifestText = l.manifestText, blockReason = blocked,
-            scopeText = "${Format.count(l.scope.n)} file (${Format.bytes(l.scope.bytes)}) akan diverifikasi penuh",
+            scopeText = uiText(R.string.delete_scope, uiFiles(l.scope.n), Format.bytes(l.scope.bytes)),
             includeRecent = l.includeRecent, newFileDays = d, progressText = l.progress, verifySummary = l.verifySummary,
-            readyText = "Siap dihapus: ${Format.count(o.n)} file · ${Format.bytes(o.bytes)}",
-            recentText = "Sudah terbackup, masih baru (< $d hari): ${Format.count(r.n)} file · ${Format.bytes(r.bytes)}",
-            selectedText = "${Format.count(selected.n)} file · ${Format.bytes(selected.bytes)}",
+            readyText = uiText(R.string.delete_ready, uiFiles(o.n), Format.bytes(o.bytes)),
+            recentText = uiText(R.string.delete_recent, uiPlural(R.plurals.delete_days_lt, d, d), uiFiles(r.n), Format.bytes(r.bytes)),
+            selectedText = uiText(R.string.delete_selected, uiFiles(selected.n), Format.bytes(selected.bytes)),
             canVerify = blocked == null && l.scope.n > 0 && l.phase in setOf(Phase.IDLE, Phase.VERIFIED, Phase.DONE),
             canDelete = blocked == null && ready && selected.n > 0 && (!l.permanent || PermanentConfirmation.parse(l.typed) != null),
             permanent = l.permanent, typed = l.typed, thumbs = l.thumbs.toImmutableList(), resultText = l.result,
@@ -141,7 +147,7 @@ class DeleteViewModel @Inject constructor(
             vFraction = l.vp?.let { if (it.total > 0) (it.done.toFloat() / it.total).coerceIn(0f, 1f) else null },
             resultBatch = l.resultBatch, recentCount = r.n,
             canDeletePermanentStep = blocked == null && ready && selected.n > 0,
-            selectionText = if (sel.isEmpty) null else "${Format.count(sel.count.toLong())} file pilihan dari ${sel.folder.ifEmpty { "(root penyimpanan)" }} · ${Format.bytes(sel.bytes)}",
+            selectionText = if (sel.isEmpty) null else uiText(R.string.delete_selection, uiFiles(sel.count.toLong()), if (sel.folder.isEmpty()) uiText(R.string.delete_root) else sel.folder.asUiText(), Format.bytes(sel.bytes)),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DeleteUi())
 
@@ -162,12 +168,15 @@ class DeleteViewModel @Inject constructor(
             val m = manifests.active()
             val lastScan = scanDao.latestSession()
             val block = when {
-                m == null -> "Belum ada manifest."
-                System.currentTimeMillis() - m.createdAt > DeletionGate.MANIFEST_MAX_AGE_MS -> "Manifest lebih dari 30 hari: penghapusan diblokir. Buat manifest baru."
-                lastScan == null || lastScan.state != ScanSessionState.FINISHED -> "Selesaikan pemindaian dulu."
+                m == null -> uiText(R.string.delete_block_no_manifest)
+                System.currentTimeMillis() - m.createdAt > DeletionGate.MANIFEST_MAX_AGE_MS -> uiText(R.string.delete_block_stale)
+                lastScan == null || lastScan.state != ScanSessionState.FINISHED -> uiText(R.string.delete_block_scan_first)
                 else -> null
             }
-            val text = m?.let { "${it.label} · ${Format.count(it.entryCount.toLong())} entri · umur ${(System.currentTimeMillis() - it.createdAt) / ResultRules.DAY_MS} hari" } ?: "-"
+            val text = m?.let {
+                val age = ((System.currentTimeMillis() - it.createdAt) / ResultRules.DAY_MS).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+                uiText(R.string.delete_manifest_text, it.label, uiPlural(R.plurals.delete_entries, it.entryCount, Format.count(it.entryCount.toLong())), uiPlural(R.plurals.delete_age_days, age, age))
+            } ?: UiText.Plain("-")
             val cutoff = ResultRules.cutoff(System.currentTimeMillis(), days.value)
             val sel = selection.state.value
             local.update { l ->
@@ -195,16 +204,16 @@ class DeleteViewModel @Inject constructor(
             val sel = selection.state.value
             // Dengan pilihan eksplisit: file baru yang dipilih ikut; tanpa pilihan: ikuti sakelar.
             val includeRecent = verifyIncludeRecent(local.value.includeRecent, sel.isEmpty, sel.hasRecent)
-            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, sessionIncludeRecent = includeRecent, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList(), vp = null, resultBatch = null) }
+            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, sessionIncludeRecent = includeRecent, progress = uiText(R.string.delete_starting), verifySummary = null, result = null, thumbs = emptyList(), vp = null, resultBatch = null) }
             try {
                 val ids = if (sel.isEmpty) null else sel.files.keys
                 val res = Stage3Verifier(dao, access, lock, ThrottleController(ctx)).run(session, Stage3Scope(includeRecent, cutoff, null, ids)) { p ->
-                    local.update { it.copy(vp = p, progress = "Memverifikasi ${Format.count(p.done.toLong())} / ${Format.count(p.total)} (cocok: ${Format.count(p.verified.toLong())})") }
+                    local.update { it.copy(vp = p, progress = uiText(R.string.delete_verifying, Format.count(p.done.toLong()), Format.count(p.total), Format.count(p.verified.toLong()))) }
                 }
-                if (res.refused != null) { local.update { it.copy(phase = Phase.IDLE, progress = null, result = "Ditolak: ${res.refused}") }; return@launch }
+                if (res.refused != null) { local.update { it.copy(phase = Phase.IDLE, progress = null, result = uiText(R.string.delete_refused, res.refused!!)) }; return@launch }
                 local.update {
                     it.copy(phase = Phase.VERIFIED, session = session, progress = null,
-                        verifySummary = "Cocok penuh: ${res.verified} · isi berbeda dari backup (MISMATCH): ${res.mismatch} · berubah/ditunda: ${res.changed} · tak terbaca: ${res.unreadable}")
+                        verifySummary = uiText(R.string.delete_verify_summary, res.verified, res.mismatch, res.changed, res.unreadable))
                 }
                 loadThumbs(session)
             } finally { access.close(); refresh() }
@@ -233,16 +242,16 @@ class DeleteViewModel @Inject constructor(
         val l = local.value
         if (l.phase == Phase.DELETING) return
         // Fase diset SINKRON sebelum coroutine: ketuk ganda tidak bisa meluncurkan dua eksekusi.
-        local.update { it.copy(phase = Phase.DELETING, progress = "Memproses…", result = null) }
+        local.update { it.copy(phase = Phase.DELETING, progress = uiText(R.string.delete_processing), result = null) }
         viewModelScope.launch {
             val access = manifests.openAccess() ?: run { local.update { it.copy(phase = l.phase, progress = null) }; return@launch }
-            val conf = if (l.permanent) PermanentConfirmation.parse(l.typed) ?: run { local.update { it.copy(phase = l.phase, progress = null, result = "Ketik HAPUS persis untuk hapus permanen.") }; access.close(); return@launch } else null
+            val conf = if (l.permanent) PermanentConfirmation.parse(l.typed) ?: run { local.update { it.copy(phase = l.phase, progress = null, result = uiText(R.string.delete_type_exact)) }; access.close(); return@launch } else null
             try {
                 val r = executor.executeSession(l.session!!, access, conf, l.sessionIncludeRecent, l.cutoff) { n ->
-                    local.update { it.copy(progress = "Memproses ${Format.count(n.toLong())} file…") }
+                    local.update { it.copy(progress = uiText(R.string.delete_processing_n, uiFiles(n.toLong()))) }
                 }
-                val msg = r.refused?.let { "Ditolak: $it" }
-                    ?: "Selesai (${if (conf != null) "hapus permanen" else "dipindah ke sampah"}): ${r.ok} berhasil, ${r.skippedChanged} dilewati karena berubah, ${r.failed} gagal. Lihat Riwayat untuk rinciannya."
+                val msg = r.refused?.let { uiText(R.string.delete_refused, it) }
+                    ?: uiText(R.string.delete_done, uiText(if (conf != null) R.string.delete_method_permanent else R.string.delete_method_trash), r.ok, r.skippedChanged, r.failed)
                 local.update { it.copy(phase = Phase.DONE, progress = null, result = msg, resultBatch = if (r.refused == null) r.batchId else null, session = if (r.refused == null) null else it.session, typed = "") }
                 if (r.refused == null) selection.clear()
             } finally { access.close(); refresh() }

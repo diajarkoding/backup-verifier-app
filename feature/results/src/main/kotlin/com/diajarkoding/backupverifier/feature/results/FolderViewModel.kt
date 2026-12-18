@@ -10,6 +10,11 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiPlural
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.SettingsRepository
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
 import com.diajarkoding.backupverifier.core.data.delete.SelectedFile
@@ -32,29 +37,30 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class FolderFilter(val label: String, val grp: Int, val media: Int) {
-    ALL("Semua", -1, 0), READY("Siap dihapus", 0, 0), RECENT("Masih baru", 1, 0), PROBABLE("Kemungkinan", 2, 0), PHOTO("Foto", -1, 1), VIDEO("Video", -1, 2),
+enum class FolderFilter(@androidx.annotation.StringRes val labelRes: Int, val grp: Int, val media: Int) {
+    ALL(R.string.results_filter_all, -1, 0), READY(R.string.results_filter_ready, 0, 0), RECENT(R.string.results_filter_recent, 1, 0),
+    PROBABLE(R.string.results_filter_probable, 2, 0), PHOTO(R.string.results_filter_photo, -1, 1), VIDEO(R.string.results_filter_video, -1, 2),
 }
 
 object Grp { const val READY = 0; const val RECENT = 1; const val PROBABLE = 2 }
 
 sealed interface FolderRowUi {
     @Immutable data class Header(val grp: Int) : FolderRowUi
-    @Immutable data class File(val id: Long, val grp: Int, val name: String, val detail: String, val size: Long, val recent: Boolean) : FolderRowUi
+    @Immutable data class File(val id: Long, val grp: Int, val name: String, val detail: UiText, val size: Long, val recent: Boolean) : FolderRowUi
 }
 
-@Immutable data class GroupUi(val grp: Int, val title: String, val note: String, val count: Long, val bytesText: String, val selected: Int)
+@Immutable data class GroupUi(val grp: Int, val title: UiText, val note: UiText, val count: Long, val bytesText: String, val selected: Int)
 
 @Immutable
 data class FolderUi2(
-    val title: String = "",
+    val title: UiText = UiText.Plain(""),
     val groups: Map<Int, GroupUi> = emptyMap(),
     val selectedIds: Set<Long> = emptySet(),
     val selectedCount: Int = 0,
     val selectedBytesText: String = "0 B",
 )
 
-private val DATE = DateTimeFormatter.ofPattern("MMM yyyy", Locale.forLanguageTag("id-ID")).withZone(ZoneId.systemDefault())
+private fun monthFmt() = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()).withZone(ZoneId.systemDefault())
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -66,6 +72,7 @@ class FolderViewModel @Inject constructor(
 ) : ViewModel() {
     private val folder: String = saved.get<String>("dir") ?: ""
     private var cutoff = 0L
+    private val folderTitle: UiText = if (folder.isEmpty()) uiText(R.string.results_root) else folder.asUiText()
 
     init { selection.enterFolder(folder) }
 
@@ -81,7 +88,7 @@ class FolderViewModel @Inject constructor(
                 page.map<com.diajarkoding.backupverifier.core.data.db.FolderFileRow, FolderRowUi> { r ->
                     FolderRowUi.File(
                         r.id, r.grp, r.relPath.substringAfterLast('/'),
-                        "${Format.bytes(r.size)} · ${if (r.lastModified > 0) DATE.format(Instant.ofEpochMilli(r.lastModified)) else "-"}",
+                        uiText(R.string.results_file_detail, Format.bytes(r.size), if (r.lastModified > 0) monthFmt().format(Instant.ofEpochMilli(r.lastModified)) else "-"),
                         r.size, r.lastModified >= c,
                     )
                 }
@@ -97,15 +104,15 @@ class FolderViewModel @Inject constructor(
         combine(dao.observeFolderGroups(folder, c), selection.state) { totals, sel ->
             val groups = totals.associate { t ->
                 val (title, note) = when (t.grp) {
-                    Grp.READY -> "Siap dihapus" to "Hash penuh cocok dengan backup."
-                    Grp.RECENT -> "Sudah terbackup, masih baru" to "Tidak dipilih otomatis; pilih sendiri bila yakin."
-                    else -> "Kemungkinan cocok" to "BELUM aman. Akan diverifikasi penuh (tahap 3) sebelum bisa dihapus."
+                    Grp.READY -> uiText(R.string.results_grp_ready) to uiText(R.string.results_grp_ready_note)
+                    Grp.RECENT -> uiText(R.string.results_grp_recent) to uiText(R.string.results_grp_recent_note)
+                    else -> uiText(R.string.results_grp_probable) to uiText(R.string.results_grp_probable_note)
                 }
                 t.grp to GroupUi(t.grp, title, note, t.n, Format.bytes(t.bytes), sel.files.values.count { it.group == t.grp })
             }
-            FolderUi2(folder.ifEmpty { "(root penyimpanan)" }, groups, sel.files.keys, sel.count, Format.bytes(sel.bytes))
+            FolderUi2(folderTitle, groups, sel.files.keys, sel.count, Format.bytes(sel.bytes))
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FolderUi2(folder.ifEmpty { "(root penyimpanan)" }))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FolderUi2(folderTitle))
 
     fun toggle(f: FolderRowUi.File) = selection.toggle(f.id, SelectedFile(f.size, f.recent, f.grp))
 

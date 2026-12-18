@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_channel_scan">Pemindaian</string>
+    <string name="work_notif_title">Backup Verifier</string>
+    <string name="work_notif_text">Memindai file untuk dicocokkan dengan manifest</string>
+</resources>

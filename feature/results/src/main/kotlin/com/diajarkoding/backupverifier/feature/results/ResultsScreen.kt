@@ -20,6 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.diajarkoding.backupverifier.core.designsystem.asString
+import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.designsystem.status
 import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.model.ResultCategory
@@ -68,26 +72,26 @@ fun ResultsScreen(
             if (s.manifestLabel != null) item(key = "manifest-chip", contentType = "chip") {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     val tone = when { s.manifestBlocked -> BvTone.Error; s.manifestAgeDays > 7 -> BvTone.Fresh; else -> BvTone.Safe }
-                    StatusChip("Manifest ${s.manifestAgeDays} hari", tone)
+                    StatusChip(pluralStringResource(R.plurals.results_manifest_age, s.manifestAgeDays.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), s.manifestAgeDays), tone)
                     Column {
                         Text(s.manifestLabel!!, style = MaterialTheme.typography.labelLarge)
-                        s.scanText?.let { Text(it, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        s.scanText?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
             if (s.manifestBlocked) item(key = "blocked", contentType = "banner") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Banner("Manifest berumur ${s.manifestAgeDays} hari dianggap basi, jadi penghapusan diblokir. Angka di bawah tetap bisa dibaca.", BvTone.Error, title = "🔒 Hapus diblokir")
-                    OutlinedButton(onClick = onManifest, modifier = Modifier.fillMaxWidth()) { Text("Impor manifest baru") }
+                    Banner(pluralStringResource(R.plurals.results_blocked_body, s.manifestAgeDays.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), s.manifestAgeDays), BvTone.Error, title = stringResource(R.string.results_blocked_title))
+                    OutlinedButton(onClick = onManifest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.results_import_new)) }
                 }
             }
-            s.banner?.let { b -> if (!s.noScanYet) item(key = "banner", contentType = "banner") { Banner(b, BvTone.Fresh, title = "Perhatian") } }
+            s.banner?.let { b -> if (!s.noScanYet) item(key = "banner", contentType = "banner") { Banner(b.asString(), BvTone.Fresh, title = stringResource(R.string.results_attention)) } }
             if (s.noScanYet) {
                 item(key = "empty", contentType = "empty") {
                     SectionCard {
-                        Text("Belum ada hasil pemindaian", style = MaterialTheme.typography.titleMedium)
-                        Text("Pindai storage untuk mencocokkan file di HP dengan manifest backup.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = if (s.manifestLabel == null) onManifest else onScan, modifier = Modifier.fillMaxWidth()) { Text(if (s.manifestLabel == null) "Impor manifest" else "Pindai storage") }
+                        Text(stringResource(R.string.results_empty_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.results_empty_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = if (s.manifestLabel == null) onManifest else onScan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (s.manifestLabel == null) R.string.results_import else R.string.results_scan_storage)) }
                     }
                 }
             } else {
@@ -102,21 +106,21 @@ fun ResultsScreen(
                                     val go: () -> Unit = if (c.category == ResultCategory.UNSAFE) onUnsafe else {
                                         { scope.launch { listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - folders.itemCount - 1).coerceAtLeast(0)) } }
                                     }
-                                    SummaryCard(c.title, c.filesText, c.bytesText, c.note, c.tone.toBv(), Modifier.weight(1f).fillMaxHeight().clickable(onClick = go))
+                                    SummaryCard(c.title.asString(), c.filesText.asString(), c.bytesText, c.note.asString(), c.tone.toBv(), Modifier.weight(1f).fillMaxHeight().clickable(onClick = go))
                                 }
                             }
                         }
                     }
                 }
-                s.excludedText?.let { t -> item(key = "excluded", contentType = "note") { Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                s.excludedText?.let { t -> item(key = "excluded", contentType = "note") { Text(t.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
                 item(key = "days", contentType = "days") { DaysStepper(s.newFileDays, vm::setDays) }
                 item(key = "actions", contentType = "actions") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        OutlinedButton(onClick = onScan, modifier = Modifier.weight(1f)) { Text("Pindai ulang") }
-                        OutlinedButton(onClick = onUnsafe, modifier = Modifier.weight(1f)) { Text("Belum aman / CSV") }
+                        OutlinedButton(onClick = onScan, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.results_rescan)) }
+                        OutlinedButton(onClick = onUnsafe, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.results_unsafe_csv)) }
                     }
                 }
-                item(key = "folders-title", contentType = "title") { SectionTitle("Per folder (terbesar dulu)") }
+                item(key = "folders-title", contentType = "title") { SectionTitle(stringResource(R.string.results_per_folder)) }
                 items(count = folders.itemCount, key = folders.itemKey { it.key }, contentType = folders.itemContentType { "folder" }) { i ->
                     folders[i]?.let { FolderItem(it, onClick = { onFolder(it.key) }) }
                 }
@@ -126,7 +130,7 @@ fun ResultsScreen(
             Button(
                 onClick = onVerify, enabled = !s.manifestBlocked && s.verifyCount > 0,
                 modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-            ) { Text(if (s.manifestBlocked) "Hapus diblokir (manifest basi)" else "Verifikasi penuh ${Format.count(s.verifyCount)} file") }
+            ) { Text(if (s.manifestBlocked) stringResource(R.string.results_verify_blocked) else stringResource(R.string.results_verify, pluralStringResource(Ds.plurals.bv_files, s.verifyCount.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), Format.count(s.verifyCount)))) }
         }
     }
 }
@@ -134,7 +138,7 @@ fun ResultsScreen(
 @Composable
 private fun StorageBar(readyBytes: Long, totalBytes: Long) {
     SectionCard {
-        Text("Bisa dibebaskan ${Format.bytes(readyBytes)} dari ${Format.bytes(totalBytes)} yang dipindai", style = MaterialTheme.typography.titleSmall.tabular())
+        Text(stringResource(R.string.results_storage_bar, Format.bytes(readyBytes), Format.bytes(totalBytes)), style = MaterialTheme.typography.titleSmall.tabular())
         LinearProgressIndicator(
             progress = { if (totalBytes > 0) (readyBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f },
             modifier = Modifier.fillMaxWidth().height(8.dp),
@@ -148,8 +152,8 @@ private fun DaysStepper(days: Int, onChange: (Int) -> Unit) {
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Column(Modifier.weight(1f)) {
-                Text("Batas file baru", style = MaterialTheme.typography.titleSmall)
-                Text("Dianggap baru jika < $days hari", style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.results_new_limit), style = MaterialTheme.typography.titleSmall)
+                Text(pluralStringResource(R.plurals.results_new_if, days, days), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             OutlinedButton(onClick = { onChange(days - 5) }, enabled = days > 0) { Text("−5") }
             OutlinedButton(onClick = { onChange(days + 5) }, enabled = days < 90) { Text("+5") }
@@ -161,11 +165,11 @@ private fun DaysStepper(days: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun FolderItem(f: FolderUi, onClick: () -> Unit) {
     SectionCard(Modifier.clickable(onClick = onClick)) {
-        Text(f.title, style = MaterialTheme.typography.titleSmall)
-        Text(f.totalText, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // Arti selalu ada di teks ("Siap", "Baru", "Kemungkinan", "Belum aman"); warna hanya penegas.
+        Text(f.title.asString(), style = MaterialTheme.typography.titleSmall)
+        Text(f.totalText.asString(), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Arti selalu ada di teks (Siap/Baru/Kemungkinan/Belum aman, atau padanannya); warna hanya penegas.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            f.chips.forEach { ch -> StatusChip(ch.text, ch.tone.toBv()) }
+            f.chips.forEach { ch -> StatusChip(ch.text.asString(), ch.tone.toBv()) }
         }
     }
 }

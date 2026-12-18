@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delete_busy">Running: %1$s</string>
+    <string name="delete_op_scan">scan</string>
+    <string name="delete_op_verify">full verification</string>
+    <string name="delete_op_delete">delete/restore/empty trash</string>
+    <string name="delete_scope">%1$s (%2$s) will be fully verified</string>
+    <string name="delete_ready">Ready to delete: %1$s · %2$s</string>
+    <string name="delete_recent">Backed up, still new (%1$s): %2$s · %3$s</string>
+    <string name="delete_selected">%1$s · %2$s</string>
+    <string name="delete_selection">%1$s selected from %2$s · %3$s</string>
+    <string name="delete_root">(storage root)</string>
+    <string name="delete_block_no_manifest">There is no manifest yet.</string>
+    <string name="delete_block_stale">The manifest is older than 30 days: deletion is blocked. Create a new manifest.</string>
+    <string name="delete_block_scan_first">Finish scanning first.</string>
+    <string name="delete_manifest_text">%1$s · %2$s · age %3$s</string>
+    <string name="delete_starting">Starting…</string>
+    <string name="delete_verifying">Verifying %1$s / %2$s (matched: %3$s)</string>
+    <string name="delete_refused">Refused: %1$s</string>
+    <string name="delete_verify_summary">Fully matched: %1$d · content differs from backup (MISMATCH): %2$d · changed/deferred: %3$d · unreadable: %4$d</string>
+    <string name="delete_processing">Processing…</string>
+    <string name="delete_type_exact">Type HAPUS exactly to delete permanently.</string>
+    <string name="delete_processing_n">Processing %1$s…</string>
+    <string name="delete_done">Done (%1$s): %2$d succeeded, %3$d skipped because they changed, %4$d failed. See History for details.</string>
+    <string name="delete_method_permanent">permanent delete</string>
+    <string name="delete_method_trash">moved to trash</string>
+    <string name="delete_blocked_title">Deletion blocked</string>
+    <string name="delete_result_title">Result</string>
+    <string name="delete_kv_manifest">Manifest</string>
+    <string name="delete_intro_note">Only files whose full hash (SHA-256) was recomputed in this session and matches the manifest can be deleted.</string>
+    <string name="delete_verify_title">Full verification</string>
+    <string name="delete_your_selection">Your selection: %1$s</string>
+    <string name="delete_only_selected">Only the selected files are verified and processed.</string>
+    <string name="delete_clear_selection">Clear selection, use all candidates</string>
+    <string name="delete_verify_btn">Fully verify</string>
+    <string name="delete_progress_note">Recomputing the SHA-256 of each whole file. Do not close the app; this can take a while.</string>
+    <string name="delete_progress_desc">Full verification %1$d percent</string>
+    <string name="delete_kv_bytes">Data read</string>
+    <string name="delete_kv_files">Files</string>
+    <string name="delete_partial">Interim results</string>
+    <string name="delete_kv_matched">Matches the backup</string>
+    <string name="delete_kv_mismatch">Different content (excluded)</string>
+    <string name="delete_kv_changed">Changed / deferred (excluded)</string>
+    <string name="delete_passed_title">Passed full verification</string>
+    <string name="delete_kv_to_process">To be processed</string>
+    <string name="delete_recent_value">%1$d included · %2$d not selected</string>
+    <string name="delete_method">Method</string>
+    <string name="delete_method_trash_btn">Trash</string>
+    <string name="delete_method_perm_btn">Delete permanently</string>
+    <string name="delete_perm_note">Files are deleted forever and cannot be recovered.</string>
+    <string name="delete_trash_note">Files are moved to the app Trash and can be restored at any time.</string>
+    <string name="delete_continue_perm">Continue to permanent delete</string>
+    <string name="delete_move_btn">Move %1$s to Trash</string>
+    <string name="delete_sheet_title">Permanently delete %1$s?</string>
+    <string name="delete_sheet_irreversible">This action cannot be undone.</string>
+    <string name="delete_sheet_banner">Using Trash is safer. Make sure your backup follows the 3-2-1 rule (3 copies, 2 media, 1 off-site).</string>
+    <string name="delete_type_label">Type HAPUS</string>
+    <string name="delete_type_desc">Type HAPUS in capital letters to confirm permanent deletion</string>
+    <string name="delete_perm_btn">Permanently delete %1$s</string>
+    <string name="delete_cancel_back">Cancel, back to Trash</string>
+    <string name="delete_restored">Restored: %1$d succeeded, %2$d failed. %3$s</string>
+    <string name="delete_restored_remaining">%1$s still in Trash.</string>
+    <string name="delete_restored_see_log">See History for details.</string>
+    <string name="result_undo_action">UNDO</string>
+    <string name="result_head_restored">Restored</string>
+    <string name="result_head_freed">%1$s freed</string>
+    <string name="result_sub_restored">Files were returned to their original location.</string>
+    <string name="result_sub_perm">Files were deleted permanently.</string>
+    <string name="result_sub_trash">The %1$s of space is only really freed after the Trash is emptied.</string>
+    <string name="result_kv_ok">Succeeded</string>
+    <string name="result_kv_skipped">Skipped (file changed)</string>
+    <string name="result_kv_failed">Failed</string>
+    <string name="result_kv_in_trash">Still in Trash</string>
+    <string name="result_kv_batch">Batch</string>
+    <string name="result_pending_none">The deletion log is reconciled: no pending entries.</string>
+    <string name="result_partial_banner">Some files were not processed and were left untouched. The reasons are in History.</string>
+    <string name="result_back_home">Back to Summary</string>
+    <string name="result_open_trash">Open Trash</string>
+    <string name="result_open_history">View in History</string>
+    <string name="result_undo_btn">Undo (restore this batch)</string>
+    <plurals name="delete_days_lt">
+        <item quantity="one">&lt; %1$d day</item>
+        <item quantity="other">&lt; %1$d days</item>
+    </plurals>
+    <plurals name="delete_entries">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+    <plurals name="delete_age_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="delete_include_new">
+        <item quantity="one">Include files that are still new (&lt; %1$d day)</item>
+        <item quantity="other">Include files that are still new (&lt; %1$d days)</item>
+    </plurals>
+    <plurals name="delete_excluded_auto">
+        <item quantity="one">%1$d file was excluded automatically because it failed verification.</item>
+        <item quantity="other">%1$d files were excluded automatically because they failed verification.</item>
+    </plurals>
+    <plurals name="delete_recent_kv">
+        <item quantity="one">New files (&lt; %1$d day)</item>
+        <item quantity="other">New files (&lt; %1$d days)</item>
+    </plurals>
+    <plurals name="result_moved_snack">
+        <item quantity="one">%1$s file moved to Trash</item>
+        <item quantity="other">%1$s files moved to Trash</item>
+    </plurals>
+    <plurals name="result_moved_head">
+        <item quantity="one">%1$s file moved to Trash</item>
+        <item quantity="other">%1$s files moved to Trash</item>
+    </plurals>
+    <plurals name="result_pending">
+        <item quantity="one">%1$d entry is still pending and will be reconciled the next time the app opens.</item>
+        <item quantity="other">%1$d entries are still pending and will be reconciled the next time the app opens.</item>
+    </plurals>
+</resources>

@@ -18,6 +18,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ import com.diajarkoding.backupverifier.core.designsystem.SectionCard
 import com.diajarkoding.backupverifier.core.designsystem.Spacing
 import com.diajarkoding.backupverifier.core.designsystem.StatusChip
 import com.diajarkoding.backupverifier.core.designsystem.tabular
+import com.diajarkoding.backupverifier.core.designsystem.asString
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun LogScreen(onOpenBatch: (batchId: String, method: String) -> Unit, modifier: Modifier = Modifier, vm: LogViewModel = hiltViewModel()) {
@@ -42,7 +45,9 @@ fun LogScreen(onOpenBatch: (batchId: String, method: String) -> Unit, modifier: 
     val msg by vm.message.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
-    LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.dismissMessage() } }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it.resolve(ctx)); vm.dismissMessage() } }
+    val csvName = stringResource(R.string.log_csv_name)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.export(uri) }
     androidx.compose.foundation.layout.Box(modifier) {
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -50,11 +55,13 @@ fun LogScreen(onOpenBatch: (batchId: String, method: String) -> Unit, modifier: 
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         LogFilter.entries.forEachIndexed { i, f ->
-                            SegmentedButton(selected = filter == f, onClick = { vm.setFilter(f) }, shape = SegmentedButtonDefaults.itemShape(i, LogFilter.entries.size)) { Text(f.label) }
+                            SegmentedButton(selected = filter == f, onClick = { vm.setFilter(f) }, shape = SegmentedButtonDefaults.itemShape(i, LogFilter.entries.size), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                                Text(stringResource(f.labelRes), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                         }
                     }
-                    OutlinedButton(onClick = { create.launch("riwayat-hapus.csv") }, modifier = Modifier.fillMaxWidth()) { Text("Ekspor riwayat ke CSV") }
-                    if (items.itemCount == 0) Text("Belum ada penghapusan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { create.launch(csvName) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.log_export)) }
+                    if (items.itemCount == 0) Text(stringResource(R.string.log_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(
@@ -67,11 +74,11 @@ fun LogScreen(onOpenBatch: (batchId: String, method: String) -> Unit, modifier: 
                     is LogRowUi.Batch -> SectionCard(Modifier.clickable { onOpenBatch(r.batchId, r.methodName) }) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Column(Modifier.weight(1f)) {
-                                Text(r.title, style = MaterialTheme.typography.titleSmall)
-                                Text(r.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(r.title.asString(), style = MaterialTheme.typography.titleSmall)
+                                Text(r.subtitle.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                                StatusChip(r.chip, if (r.problem) BvTone.Unsafe else BvTone.Safe)
+                                StatusChip(r.chip.asString(), if (r.problem) BvTone.Unsafe else BvTone.Safe)
                                 Text(r.bytesText, style = MaterialTheme.typography.labelMedium.tabular())
                             }
                         }
@@ -92,7 +99,7 @@ fun LogDetailScreen(modifier: Modifier = Modifier, vm: LogDetailViewModel = hilt
         items(count = items.itemCount, key = items.itemKey { it.id }, contentType = items.itemContentType { "row" }) { i ->
             items[i]?.let {
                 SectionCard {
-                    StatusChip(it.outcome, if (it.isProblem) BvTone.Unsafe else BvTone.Safe)
+                    StatusChip(it.outcome.asString(), if (it.isProblem) BvTone.Unsafe else BvTone.Safe)
                     Text(it.path, style = MaterialTheme.typography.bodyMedium)
                     Text(it.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(it.sha, style = HashTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)

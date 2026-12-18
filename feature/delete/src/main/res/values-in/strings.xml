@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delete_busy">Sedang berjalan: %1$s</string>
+    <string name="delete_op_scan">pemindaian</string>
+    <string name="delete_op_verify">verifikasi penuh</string>
+    <string name="delete_op_delete">hapus/pulihkan/kosongkan sampah</string>
+    <string name="delete_scope">%1$s (%2$s) akan diverifikasi penuh</string>
+    <string name="delete_ready">Siap dihapus: %1$s · %2$s</string>
+    <string name="delete_recent">Sudah terbackup, masih baru (%1$s): %2$s · %3$s</string>
+    <string name="delete_selected">%1$s · %2$s</string>
+    <string name="delete_selection">%1$s pilihan dari %2$s · %3$s</string>
+    <string name="delete_root">(root penyimpanan)</string>
+    <string name="delete_block_no_manifest">Belum ada manifest.</string>
+    <string name="delete_block_stale">Manifest lebih dari 30 hari: penghapusan diblokir. Buat manifest baru.</string>
+    <string name="delete_block_scan_first">Selesaikan pemindaian dulu.</string>
+    <string name="delete_manifest_text">%1$s · %2$s · umur %3$s</string>
+    <string name="delete_starting">Memulai…</string>
+    <string name="delete_verifying">Memverifikasi %1$s / %2$s (cocok: %3$s)</string>
+    <string name="delete_refused">Ditolak: %1$s</string>
+    <string name="delete_verify_summary">Cocok penuh: %1$d · isi berbeda dari backup (MISMATCH): %2$d · berubah/ditunda: %3$d · tak terbaca: %4$d</string>
+    <string name="delete_processing">Memproses…</string>
+    <string name="delete_type_exact">Ketik HAPUS persis untuk hapus permanen.</string>
+    <string name="delete_processing_n">Memproses %1$s…</string>
+    <string name="delete_done">Selesai (%1$s): %2$d berhasil, %3$d dilewati karena berubah, %4$d gagal. Lihat Riwayat untuk rinciannya.</string>
+    <string name="delete_method_permanent">hapus permanen</string>
+    <string name="delete_method_trash">dipindah ke sampah</string>
+    <string name="delete_blocked_title">Penghapusan diblokir</string>
+    <string name="delete_result_title">Hasil</string>
+    <string name="delete_kv_manifest">Manifest</string>
+    <string name="delete_intro_note">Hanya file yang hash penuhnya (SHA-256) dihitung ulang di sesi ini dan cocok dengan manifest yang bisa dihapus.</string>
+    <string name="delete_verify_title">Verifikasi penuh</string>
+    <string name="delete_your_selection">Pilihan Anda: %1$s</string>
+    <string name="delete_only_selected">Hanya file terpilih yang diverifikasi dan diproses.</string>
+    <string name="delete_clear_selection">Hapus pilihan, pakai semua kandidat</string>
+    <string name="delete_verify_btn">Verifikasi penuh</string>
+    <string name="delete_progress_note">Menghitung ulang SHA-256 seluruh isi file. Jangan tutup app; proses ini bisa memakan waktu.</string>
+    <string name="delete_progress_desc">Verifikasi penuh %1$d persen</string>
+    <string name="delete_kv_bytes">Data dibaca</string>
+    <string name="delete_kv_files">File</string>
+    <string name="delete_partial">Hasil sementara</string>
+    <string name="delete_kv_matched">Cocok dengan backup</string>
+    <string name="delete_kv_mismatch">Isi berbeda (dikeluarkan)</string>
+    <string name="delete_kv_changed">Berubah / ditunda (dikeluarkan)</string>
+    <string name="delete_passed_title">Lolos verifikasi penuh</string>
+    <string name="delete_kv_to_process">Yang akan diproses</string>
+    <string name="delete_recent_value">%1$d ikut · %2$d tidak dipilih</string>
+    <string name="delete_method">Metode</string>
+    <string name="delete_method_trash_btn">Sampah</string>
+    <string name="delete_method_perm_btn">Hapus permanen</string>
+    <string name="delete_perm_note">File dihapus selamanya dan tidak bisa dipulihkan.</string>
+    <string name="delete_trash_note">File dipindah ke Sampah app dan bisa dipulihkan kapan saja.</string>
+    <string name="delete_continue_perm">Lanjut ke hapus permanen</string>
+    <string name="delete_move_btn">Pindahkan %1$s ke Sampah</string>
+    <string name="delete_sheet_title">Hapus permanen %1$s?</string>
+    <string name="delete_sheet_irreversible">Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="delete_sheet_banner">Lebih aman memakai Sampah. Pastikan backup mengikuti aturan 3-2-1 (3 salinan, 2 media, 1 di luar rumah).</string>
+    <string name="delete_type_label">Ketik HAPUS</string>
+    <string name="delete_type_desc">Ketik HAPUS dengan huruf kapital untuk mengonfirmasi hapus permanen</string>
+    <string name="delete_perm_btn">Hapus permanen %1$s</string>
+    <string name="delete_cancel_back">Batal, kembali ke Sampah</string>
+    <string name="delete_restored">Dipulihkan: %1$d berhasil, %2$d gagal. %3$s</string>
+    <string name="delete_restored_remaining">Masih %1$s di Sampah.</string>
+    <string name="delete_restored_see_log">Lihat Riwayat untuk rinciannya.</string>
+    <string name="result_undo_action">URUNGKAN</string>
+    <string name="result_head_restored">Dipulihkan</string>
+    <string name="result_head_freed">%1$s dibebaskan</string>
+    <string name="result_sub_restored">File dikembalikan ke lokasi asalnya.</string>
+    <string name="result_sub_perm">File sudah dihapus permanen.</string>
+    <string name="result_sub_trash">Ruang %1$s baru benar-benar bebas setelah Sampah dikosongkan.</string>
+    <string name="result_kv_ok">Berhasil</string>
+    <string name="result_kv_skipped">Dilewati (file berubah)</string>
+    <string name="result_kv_failed">Gagal</string>
+    <string name="result_kv_in_trash">Masih di Sampah</string>
+    <string name="result_kv_batch">Batch</string>
+    <string name="result_pending_none">Log penghapusan sudah dicocokkan: tidak ada entri tertunda.</string>
+    <string name="result_partial_banner">Sebagian file tidak diproses dan tidak disentuh. Alasannya ada di Riwayat.</string>
+    <string name="result_back_home">Kembali ke Ringkasan</string>
+    <string name="result_open_trash">Buka Sampah</string>
+    <string name="result_open_history">Lihat di Riwayat</string>
+    <string name="result_undo_btn">Urungkan (pulihkan batch ini)</string>
+    <plurals name="delete_days_lt">
+        <item quantity="other">&lt; %1$d hari</item>
+    </plurals>
+    <plurals name="delete_entries">
+        <item quantity="other">%1$s entri</item>
+    </plurals>
+    <plurals name="delete_age_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="delete_include_new">
+        <item quantity="other">Sertakan file yang masih baru (&lt; %1$d hari)</item>
+    </plurals>
+    <plurals name="delete_excluded_auto">
+        <item quantity="other">%1$d file dikeluarkan otomatis karena gagal verifikasi.</item>
+    </plurals>
+    <plurals name="delete_recent_kv">
+        <item quantity="other">File masih baru (&lt; %1$d hari)</item>
+    </plurals>
+    <plurals name="result_moved_snack">
+        <item quantity="other">%1$s file dipindah ke Sampah</item>
+    </plurals>
+    <plurals name="result_moved_head">
+        <item quantity="other">%1$s file dipindah ke Sampah</item>
+    </plurals>
+    <plurals name="result_pending">
+        <item quantity="other">%1$d entri masih tertunda dan akan dicocokkan saat app dibuka lagi.</item>
+    </plurals>
+</resources>

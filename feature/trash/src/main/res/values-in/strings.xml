@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_count">%1$s · %2$s di sampah</string>
+    <string name="trash_root">(root penyimpanan)</string>
+    <string name="trash_batch_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="trash_op_restore_batch">Pulihkan batch</string>
+    <string name="trash_op_restore">Pulihkan</string>
+    <string name="trash_op_restore_all">Pulihkan semua</string>
+    <string name="trash_op_empty">Kosongkan sampah</string>
+    <string name="trash_refused">Ditolak: %1$s</string>
+    <string name="trash_report">%1$s: %2$d berhasil, %3$d gagal (lihat Riwayat untuk alasannya).</string>
+    <string name="trash_failed">Gagal: %1$s</string>
+    <string name="trash_entry_missing">Entri tidak ditemukan.</string>
+    <!-- Kata kunci konfirmasi HAPUS TETAP "HAPUS" di semua bahasa (PermanentConfirmation.parse). -->
+    <string name="trash_type_exact">Ketik HAPUS persis untuk mengosongkan sampah.</string>
+    <string name="trash_empty_title">Kosongkan Sampah?</string>
+    <string name="trash_empty_body">%1$s. File dihapus selamanya dan tidak bisa dipulihkan.</string>
+    <string name="trash_type_label">Ketik HAPUS</string>
+    <string name="trash_empty_confirm">Kosongkan permanen</string>
+    <string name="trash_location">File disimpan di /sdcard/.BackupVerifier-Sampah/ (tersembunyi dari galeri). Dikosongkan hanya secara manual; tidak ada pengosongan otomatis.</string>
+    <string name="trash_is_empty">Sampah kosong</string>
+    <string name="trash_restore_batch">Pulihkan batch ini</string>
+    <string name="trash_restore_all">Pulihkan semua</string>
+    <string name="trash_empty_all">Kosongkan semua Sampah…</string>
+</resources>
