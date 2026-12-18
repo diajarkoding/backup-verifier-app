@@ -179,6 +179,28 @@ interface ResultsDao {
 
 @Dao
 interface DeleteDao {
+    /** Sampah dikelompokkan per batch (layar Sampah). */
+    @Query(
+        "SELECT batchId, MIN(originalPath) AS samplePath, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes, MIN(requestedAt) AS at FROM deletion_log t " +
+            "WHERE t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id) " +
+            "GROUP BY batchId ORDER BY MAX(id) DESC",
+    )
+    fun trashBatches(): PagingSource<Int, TrashBatchRow>
+
+    /** Riwayat per batch+metode. [filter]: 0 semua, 1 sampah, 2 permanen, 3 gagal/dilewati. */
+    @Query(
+        "SELECT batchId, method, MIN(requestedAt) AS at, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes, " +
+            "SUM(CASE WHEN outcome = 'FAILED' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN outcome = 'SKIPPED_CHANGED' THEN 1 ELSE 0 END) AS skipped, " +
+            "SUM(CASE WHEN outcome = 'PENDING' THEN 1 ELSE 0 END) AS pending, MIN(originalPath) AS samplePath FROM deletion_log " +
+            "WHERE (:filter = 0 OR (:filter = 1 AND method = 'TRASH') OR (:filter = 2 AND method = 'DELETE_PERMANENT') OR (:filter = 3 AND outcome IN ('FAILED','SKIPPED_CHANGED'))) " +
+            "GROUP BY batchId, method ORDER BY MAX(id) DESC",
+    )
+    fun historyBatches(filter: Int): PagingSource<Int, HistoryBatchRow>
+
+    @Query("SELECT * FROM deletion_log WHERE batchId = :batchId AND method = :method ORDER BY id ASC")
+    fun batchRows(batchId: String, method: DeleteMethod): PagingSource<Int, DeletionLogEntity>
+
     /** Ringkasan satu batch hapus per outcome (layar Hasil). */
     @Query("SELECT outcome, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM deletion_log WHERE batchId = :batchId AND method <> 'RESTORE' GROUP BY outcome")
     suspend fun batchSummary(batchId: String): List<OutcomeAgg>

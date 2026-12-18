@@ -50,6 +50,7 @@ import com.diajarkoding.backupverifier.core.designsystem.SectionCard
 import com.diajarkoding.backupverifier.core.designsystem.Spacing
 import com.diajarkoding.backupverifier.feature.delete.DeleteScreen
 import com.diajarkoding.backupverifier.feature.delete.ResultScreen
+import com.diajarkoding.backupverifier.feature.log.LogDetailScreen
 import com.diajarkoding.backupverifier.feature.log.LogScreen
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
@@ -72,7 +73,7 @@ private val TOP = listOf(
 
 private val TITLES = mapOf(
     "results" to "Ringkasan", "manifest" to "Manifest", "trash" to "Sampah", "log" to "Riwayat",
-    "scan" to "Memindai storage", "settings" to "Pengaturan", "folder?dir={dir}" to "Pilih file", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus", "result/{batch}" to "Hasil penghapusan",
+    "scan" to "Memindai storage", "settings" to "Pengaturan", "logdetail/{batch}/{method}" to "Isi batch", "folder?dir={dir}" to "Pilih file", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus", "result/{batch}" to "Hasil penghapusan",
 )
 
 @AndroidEntryPoint
@@ -148,7 +149,8 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
             composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { top("manifest") }, modifier = m) }
             composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
-            composable("log") { LogScreen(m) }
+            composable("log") { LogScreen(onOpenBatch = { b, mth -> nav.navigate("logdetail/$b/$mth") }, modifier = m) }
+            composable("logdetail/{batch}/{method}") { LogDetailScreen(m) }
             composable("scan") { ScanScreen(m) }
             composable("unsafe") { UnsafeScreen(onOpen = { nav.navigate("file/$it") }, modifier = m) }
             composable("file/{id}", arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType })) { FileDetailScreen(m) }

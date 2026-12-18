@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-@Immutable data class TrashItemUi(val id: Long, val path: String, val sizeText: String)
+@Immutable data class TrashBatchUi(val batchId: String, val title: String, val folder: String, val summary: String)
 @Immutable data class TrashUi(val countText: String = "", val busy: Boolean = false, val message: String? = null, val typed: String = "", val empty: Boolean = true, val canEmpty: Boolean = false)
 
 @HiltViewModel
@@ -43,8 +43,17 @@ class TrashViewModel @Inject constructor(
         TrashUi("${Format.count(c.n)} file · ${Format.bytes(c.bytes)} di sampah", busy, l.second, l.third, c.n == 0L, !busy && c.n > 0 && PermanentConfirmation.parse(l.third) != null)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TrashUi())
 
-    val items: Flow<PagingData<TrashItemUi>> = Pager(PagingConfig(pageSize = 50, enablePlaceholders = false)) { dao.trashItems() }.flow
-        .map { p -> p.map { TrashItemUi(it.id, it.originalPath, Format.bytes(it.size)) } }.cachedIn(viewModelScope)
+    private val dateFmt = java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.forLanguageTag("id-ID"))
+
+    val items: Flow<PagingData<TrashBatchUi>> = Pager(PagingConfig(pageSize = 30, enablePlaceholders = false)) { dao.trashBatches() }.flow
+        .map { p ->
+            p.map {
+                val folder = it.samplePath.substringBeforeLast('/', "").substringAfter("/storage/emulated/0/").ifEmpty { "(root penyimpanan)" }
+                TrashBatchUi(it.batchId, dateFmt.format(java.util.Date(it.at)), folder, "${Format.count(it.n)} file · ${Format.bytes(it.bytes)}")
+            }
+        }.cachedIn(viewModelScope)
+
+    fun restoreBatch(batchId: String) = launchOp { report("Pulihkan batch", repo.restore(dao.batchTrashRows(batchId))) }
 
     fun setTyped(t: String) = local.update { it.copy(third = t) }
 
