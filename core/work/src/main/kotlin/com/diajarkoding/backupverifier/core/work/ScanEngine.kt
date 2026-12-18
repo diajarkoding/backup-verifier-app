@@ -149,7 +149,7 @@ class ScanEngine(
 
     private suspend fun processDir(gen: Int, dirPath: String) {
         status.update { it.copy(currentDir = dirPath) }
-        val listing = withContext(enumDispatcher) { enumerator.list(File(dirPath)) }
+        val listing = withContext(enumDispatcher) { traced("scan.enumerate") { enumerator.list(File(dirPath)) } }
         val subdirs = listing.entries.filter { it.isDir && !enumerator.skipDir(it) }.map { DirStateEntity(gen, it.path, DirState.PENDING) }
         val files = listing.entries.filter { !it.isDir }
         val dirRows = ArrayList<LocalFileEntity>()
@@ -205,7 +205,7 @@ class ScanEngine(
             try {
                 try {
                     FileChannel.open(File(e.path).toPath(), StandardOpenOption.READ).use { ch ->
-                        val p = h.partial(ch, e.size)
+                        val p = traced("scan.partial") { h.partial(ch, e.size) }
                         val big = e.size > Bvp1.SMALL_LIMIT
                         val readBytes = if (big) 3L * Bvp1.C else e.size
                         bytesRead.addAndGet(readBytes)

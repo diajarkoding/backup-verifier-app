@@ -124,7 +124,7 @@ class Stage3Verifier(
             try {
                 sha = try {
                     FileChannel.open(File(c.path).toPath(), StandardOpenOption.READ).use { ch ->
-                        if (ch.size() != before.size) null else h.full(ch, before.size)
+                        if (ch.size() != before.size) null else traced("verify.full") { h.full(ch, before.size) }
                     }
                 } catch (e: IOException) {
                     mark(c, FileStatus.UNREADABLE, "tahap 3: ${e::class.simpleName}: ${e.message}"); return FileStatus.UNREADABLE
