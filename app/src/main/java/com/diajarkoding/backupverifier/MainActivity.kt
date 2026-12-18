@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -106,6 +108,10 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
     val h by home.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) { home.refresh(); onPauseOrDispose { } }
+    if (h.legacyBlocked) {
+        Scaffold(Modifier.fillMaxSize()) { pad -> LegacyBlocked(Modifier.padding(pad)) }
+        return
+    }
     if (!h.permissionOk) {
         Scaffold(Modifier.fillMaxSize()) { pad -> Onboarding(h.permissionText, Modifier.padding(pad), home::refresh) }
         return
@@ -139,7 +145,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         val m = Modifier.padding(pad)
         NavHost(nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier) {
             composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, modifier = m) }
-            composable("manifest") { ManifestScreen(m) }
+            composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(m) }
             composable("scan") { ScanScreen(m) }
@@ -181,5 +187,24 @@ private fun Onboarding(permissionText: String, modifier: Modifier, onChanged: ()
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Izinkan akses") }
+    }
+}
+
+/** Mockup 02: layar terminal, tidak ada jalan ke scan/hapus. Data pengguna tidak diubah. */
+@Composable
+private fun LegacyBlocked(modifier: Modifier) {
+    val ctx = LocalContext.current
+    val info = "SDK ${Build.VERSION.SDK_INT} · ${Build.MANUFACTURER} ${Build.MODEL} · isExternalStorageLegacy=${if (Build.VERSION.SDK_INT == 29) android.os.Environment.isExternalStorageLegacy() else "n/a"}"
+    Column(modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        Icon(BvIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(64.dp))
+        Text("Mode storage lama tidak aktif", style = MaterialTheme.typography.headlineMedium)
+        Text("Perangkat ini tidak mengizinkan akses penuh ke storage di Android 10, jadi pemindaian dan penghapusan dihentikan demi keamanan. Data Anda tidak diubah.", style = MaterialTheme.typography.bodyLarge)
+        SectionCard { Text("Info diagnostik", style = MaterialTheme.typography.titleSmall); Text(info, style = MaterialTheme.typography.bodySmall) }
+        Banner("Dukungan lewat pemilih folder (SAF) direncanakan di versi berikutnya.", BvTone.Pending)
+        Button(onClick = {
+            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnostik", info))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Salin info diagnostik") }
+        TextButton(onClick = { (ctx as? android.app.Activity)?.finish() }, modifier = Modifier.fillMaxWidth()) { Text("Tutup app") }
     }
 }

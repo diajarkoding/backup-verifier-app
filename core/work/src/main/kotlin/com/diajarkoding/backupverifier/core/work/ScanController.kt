@@ -14,6 +14,7 @@ class ScanController @Inject constructor(@ApplicationContext private val ctx: Co
     private val wm get() = WorkManager.getInstance(ctx)
 
     fun precondition(): String? = runner.precondition()
+    fun legacyBlocked(): Boolean = runner.legacyBlocked()
 
     /** Mulai atau lanjutkan. Unique work KEEP: tidak pernah dua scan bersamaan. */
     fun start() {

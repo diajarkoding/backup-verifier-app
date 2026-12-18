@@ -19,6 +19,9 @@ class ScanRunner @Inject constructor(
     private val status: ScanStatusHolder,
     private val lock: com.diajarkoding.backupverifier.core.data.delete.OperationLock,
 ) {
+    /** API 29 tanpa mode storage legacy: layar blokir terminal (mockup 02). */
+    fun legacyBlocked(): Boolean = Build.VERSION.SDK_INT == 29 && !Environment.isExternalStorageLegacy()
+
     /** Prasyarat keselamatan (prompt 4.2). Mengembalikan pesan kesalahan atau null bila siap. */
     fun precondition(): String? {
         if (Build.VERSION.SDK_INT == 29 && !Environment.isExternalStorageLegacy()) {
