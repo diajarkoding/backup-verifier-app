@@ -131,3 +131,13 @@ data class VerificationEntity(
 
 data class Stage3Candidate(val id: Long, val path: String, val relPath: String, val size: Long, val lastModified: Long)
 data class CountBytes(val n: Long, val bytes: Long)
+
+data class FolderFileRow(val id: Long, val relPath: String, val size: Long, val lastModified: Long, val status: FileStatus, val grp: Int)
+data class GroupIdRow(val id: Long, val size: Long, val recent: Int)
+data class GroupTotalRow(val grp: Int, val n: Long, val bytes: Long)
+data class OutcomeAgg(val outcome: com.diajarkoding.backupverifier.core.model.DeleteOutcome, val n: Long, val bytes: Long)
+data class TrashBatchRow(val batchId: String, val samplePath: String, val n: Long, val bytes: Long, val at: Long)
+data class HistoryBatchRow(
+    val batchId: String, val method: com.diajarkoding.backupverifier.core.model.DeleteMethod, val at: Long, val n: Long, val bytes: Long,
+    val failed: Long, val skipped: Long, val pending: Long, val samplePath: String,
+)

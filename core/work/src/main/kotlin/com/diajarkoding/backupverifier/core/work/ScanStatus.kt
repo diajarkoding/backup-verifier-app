@@ -13,6 +13,8 @@ data class ScanLive(
     val filesSeen: Long = 0,
     val bytesRead: Long = 0,
     val mbps: Double = 0.0,
+    /** File yang diperiksa per detik (dihaluskan). Naik terus walau data yang dibaca kecil, karena sebagian besar file hanya di-stat. */
+    val filesPerSec: Double = 0.0,
     val thermal: String = "-",
     val pauseReason: String? = null,
     val currentDir: String? = null,

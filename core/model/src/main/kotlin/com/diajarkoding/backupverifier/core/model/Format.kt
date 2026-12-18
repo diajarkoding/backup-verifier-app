@@ -15,4 +15,5 @@ object Format {
 
     fun count(n: Long): String = String.format(ID, "%,d", n)
     fun speed(mbps: Double): String = String.format(ID, "%.1f MB/s", mbps)
+    fun fileRate(perSec: Double): String = String.format(ID, "%,.0f file/dtk", perSec)
 }

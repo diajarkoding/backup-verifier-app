@@ -1,93 +1,171 @@
 package com.diajarkoding.backupverifier.feature.results
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.diajarkoding.backupverifier.core.designsystem.status
+import com.diajarkoding.backupverifier.core.model.Format
+import com.diajarkoding.backupverifier.core.model.ResultCategory
+import kotlinx.coroutines.launch
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import com.diajarkoding.backupverifier.core.designsystem.Banner
+import com.diajarkoding.backupverifier.core.designsystem.BvTone
+import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
+import com.diajarkoding.backupverifier.core.designsystem.SectionCard
+import com.diajarkoding.backupverifier.core.designsystem.SectionTitle
+import com.diajarkoding.backupverifier.core.designsystem.Spacing
+import com.diajarkoding.backupverifier.core.designsystem.StatusChip
+import com.diajarkoding.backupverifier.core.designsystem.SummaryCard
+import com.diajarkoding.backupverifier.core.designsystem.tabular
 
-internal fun toneColor(t: Tone, dark: Boolean): Color = when (t) {
-    Tone.GREEN -> if (dark) Color(0xFF1F3D24) else Color(0xFFD7F0DA)
-    Tone.YELLOW -> if (dark) Color(0xFF4A4217) else Color(0xFFFFF3C4)
-    Tone.RED -> if (dark) Color(0xFF4A1F1F) else Color(0xFFFFDAD6)
-    Tone.NEUTRAL -> if (dark) Color(0xFF2B2F36) else Color(0xFFE6E9EE)
+internal fun Tone.toBv(): BvTone = when (this) {
+    Tone.GREEN -> BvTone.Safe
+    Tone.YELLOW -> BvTone.Fresh
+    Tone.RED -> BvTone.Unsafe
+    Tone.NEUTRAL -> BvTone.Pending
+}
+
+/** Ringkasan (dashboard). Tidak ada tombol hapus langsung: hapus selalu lewat verifikasi penuh. */
+@Composable
+fun ResultsScreen(
+    onUnsafe: () -> Unit, onFolder: (String) -> Unit, onScan: () -> Unit, onVerify: () -> Unit, onManifest: () -> Unit,
+    modifier: Modifier = Modifier, vm: ResultsViewModel = hiltViewModel(),
+) {
+    val s by vm.summary.collectAsStateWithLifecycle()
+    val folders = vm.folders.collectAsLazyPagingItems()
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    Column(modifier) {
+        LazyColumn(Modifier.weight(1f), state = listState, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            if (s.manifestLabel != null) item(key = "manifest-chip", contentType = "chip") {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    val tone = when { s.manifestBlocked -> BvTone.Error; s.manifestAgeDays > 7 -> BvTone.Fresh; else -> BvTone.Safe }
+                    StatusChip("Manifest ${s.manifestAgeDays} hari", tone)
+                    Column {
+                        Text(s.manifestLabel!!, style = MaterialTheme.typography.labelLarge)
+                        s.scanText?.let { Text(it, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+            if (s.manifestBlocked) item(key = "blocked", contentType = "banner") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Banner("Manifest berumur ${s.manifestAgeDays} hari dianggap basi, jadi penghapusan diblokir. Angka di bawah tetap bisa dibaca.", BvTone.Error, title = "🔒 Hapus diblokir")
+                    OutlinedButton(onClick = onManifest, modifier = Modifier.fillMaxWidth()) { Text("Impor manifest baru") }
+                }
+            }
+            s.banner?.let { b -> if (!s.noScanYet) item(key = "banner", contentType = "banner") { Banner(b, BvTone.Fresh, title = "Perhatian") } }
+            if (s.noScanYet) {
+                item(key = "empty", contentType = "empty") {
+                    SectionCard {
+                        Text("Belum ada hasil pemindaian", style = MaterialTheme.typography.titleMedium)
+                        Text("Pindai storage untuk mencocokkan file di HP dengan manifest backup.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = if (s.manifestLabel == null) onManifest else onScan, modifier = Modifier.fillMaxWidth()) { Text(if (s.manifestLabel == null) "Impor manifest" else "Pindai storage") }
+                    }
+                }
+            } else {
+                item(key = "storage", contentType = "storage") { StorageBar(s.readyBytes, s.totalBytes) }
+                item(key = "cards", contentType = "cards") {
+                    // Grid 2x2; satu kolom bila font diperbesar agar teks tidak terpotong.
+                    val oneColumn = LocalDensity.current.fontScale > 1.3f
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        s.cards.chunked(if (oneColumn) 1 else 2).forEach { rowCards ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.height(IntrinsicSize.Max)) {
+                                rowCards.forEach { c ->
+                                    val go: () -> Unit = if (c.category == ResultCategory.UNSAFE) onUnsafe else {
+                                        { scope.launch { listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - folders.itemCount - 1).coerceAtLeast(0)) } }
+                                    }
+                                    SummaryCard(c.title, c.filesText, c.bytesText, c.note, c.tone.toBv(), Modifier.weight(1f).fillMaxHeight().clickable(onClick = go))
+                                }
+                            }
+                        }
+                    }
+                }
+                s.excludedText?.let { t -> item(key = "excluded", contentType = "note") { Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                item(key = "days", contentType = "days") { DaysStepper(s.newFileDays, vm::setDays) }
+                item(key = "actions", contentType = "actions") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        OutlinedButton(onClick = onScan, modifier = Modifier.weight(1f)) { Text("Pindai ulang") }
+                        OutlinedButton(onClick = onUnsafe, modifier = Modifier.weight(1f)) { Text("Belum aman / CSV") }
+                    }
+                }
+                item(key = "folders-title", contentType = "title") { SectionTitle("Per folder (terbesar dulu)") }
+                items(count = folders.itemCount, key = folders.itemKey { it.key }, contentType = folders.itemContentType { "folder" }) { i ->
+                    folders[i]?.let { FolderItem(it, onClick = { onFolder(it.key) }) }
+                }
+            }
+        }
+        if (!s.noScanYet) Surface(tonalElevation = 3.dp) {
+            Button(
+                onClick = onVerify, enabled = !s.manifestBlocked && s.verifyCount > 0,
+                modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+            ) { Text(if (s.manifestBlocked) "Hapus diblokir (manifest basi)" else "Verifikasi penuh ${Format.count(s.verifyCount)} file") }
+        }
+    }
 }
 
 @Composable
-fun ResultsScreen(onUnsafe: () -> Unit, vm: ResultsViewModel = hiltViewModel()) {
-    val s by vm.summary.collectAsStateWithLifecycle()
-    val folders = vm.folders.collectAsLazyPagingItems()
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "title", contentType = "title") { Text("Hasil pemindaian", style = MaterialTheme.typography.headlineMedium) }
-        s.banner?.let { b -> item(key = "banner", contentType = "banner") { Text(b, color = MaterialTheme.colorScheme.error) } }
-        item(key = "days", contentType = "days") { DaysStepper(s.newFileDays, vm::setDays) }
-        items(s.cards, key = { it.category.name }, contentType = { "card" }) { SummaryCard(it) }
-        s.excludedText?.let { t -> item(key = "excluded", contentType = "note") { Text(t, style = MaterialTheme.typography.bodySmall) } }
-        item(key = "unsafe-btn", contentType = "button") { OutlinedButton(onClick = onUnsafe, modifier = Modifier.fillMaxWidth()) { Text("Lihat yang belum aman / ekspor CSV") } }
-        item(key = "folders-title", contentType = "title") { Text("Per folder (terbesar dulu)", style = MaterialTheme.typography.titleMedium) }
-        items(count = folders.itemCount, key = folders.itemKey { it.key }, contentType = folders.itemContentType { "folder" }) { i ->
-            folders[i]?.let { FolderItem(it) }
-        }
+private fun StorageBar(readyBytes: Long, totalBytes: Long) {
+    SectionCard {
+        Text("Bisa dibebaskan ${Format.bytes(readyBytes)} dari ${Format.bytes(totalBytes)} yang dipindai", style = MaterialTheme.typography.titleSmall.tabular())
+        LinearProgressIndicator(
+            progress = { if (totalBytes > 0) (readyBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = MaterialTheme.status.safe, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        )
     }
 }
 
 @Composable
 private fun DaysStepper(days: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("File dianggap baru jika < $days hari", modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = { onChange(days - 5) }, enabled = days > 0) { Text("−5") }
-        OutlinedButton(onClick = { onChange(days + 5) }, enabled = days < 90) { Text("+5") }
-    }
-}
-
-@Composable
-private fun SummaryCard(c: CardUi) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    Card(colors = CardDefaults.cardColors(containerColor = toneColor(c.tone, dark), contentColor = MaterialTheme.colorScheme.onSurface), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(c.title, style = MaterialTheme.typography.titleSmall)
-            Text("${c.filesText} · ${c.bytesText}", style = MaterialTheme.typography.headlineSmall)
-            Text(c.note, style = MaterialTheme.typography.bodySmall)
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(Modifier.weight(1f)) {
+                Text("Batas file baru", style = MaterialTheme.typography.titleSmall)
+                Text("Dianggap baru jika < $days hari", style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            OutlinedButton(onClick = { onChange(days - 5) }, enabled = days > 0) { Text("−5") }
+            OutlinedButton(onClick = { onChange(days + 5) }, enabled = days < 90) { Text("+5") }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FolderItem(f: FolderUi) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(f.title, style = MaterialTheme.typography.titleSmall)
-            Text(f.totalText, style = MaterialTheme.typography.bodySmall)
-            // Arti selalu ada di teks ("Siap", "Baru", "Kemungkinan", "Belum aman"); warna hanya penegas.
-            f.chips.forEach { ch ->
-                Text(
-                    ch.text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.fillMaxWidth()
-                        .background(toneColor(ch.tone, dark), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
+private fun FolderItem(f: FolderUi, onClick: () -> Unit) {
+    SectionCard(Modifier.clickable(onClick = onClick)) {
+        Text(f.title, style = MaterialTheme.typography.titleSmall)
+        Text(f.totalText, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Arti selalu ada di teks ("Siap", "Baru", "Kemungkinan", "Belum aman"); warna hanya penegas.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            f.chips.forEach { ch -> StatusChip(ch.text, ch.tone.toBv()) }
         }
     }
 }

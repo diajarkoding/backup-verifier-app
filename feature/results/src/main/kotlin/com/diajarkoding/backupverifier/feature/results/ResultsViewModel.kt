@@ -10,6 +10,8 @@ import androidx.paging.map
 import com.diajarkoding.backupverifier.core.data.SettingsRepository
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
 import com.diajarkoding.backupverifier.core.data.db.ScanDao
+import com.diajarkoding.backupverifier.core.data.delete.DeletionGate
+import com.diajarkoding.backupverifier.core.data.manifest.ManifestRepository
 import com.diajarkoding.backupverifier.core.model.ResultRules
 import com.diajarkoding.backupverifier.core.model.ScanSessionState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,12 +26,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private val SCAN_FMT = java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.forLanguageTag("id-ID"))
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ResultsViewModel @Inject constructor(
     private val dao: ResultsDao,
     scanDao: ScanDao,
     private val settings: SettingsRepository,
+    manifests: ManifestRepository,
 ) : ViewModel() {
 
     /** Satu cutoff per nilai N, dihitung sekali dan dibagi (StateFlow): kartu dan daftar folder memakai nilai yang sama persis. */
@@ -38,13 +43,19 @@ class ResultsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, ResultRules.DEFAULT_NEW_FILE_DAYS to ResultRules.cutoff(System.currentTimeMillis(), ResultRules.DEFAULT_NEW_FILE_DAYS))
 
     val summary: StateFlow<SummaryUi> = cutoff.flatMapLatest { (d, c) ->
-        combine(dao.observeStatusAge(c), scanDao.observeLatestSession()) { rows, session ->
+        combine(dao.observeStatusAge(c), scanDao.observeLatestSession(), manifests.observeActive()) { rows, session, man ->
             val banner = when {
                 session == null && rows.isEmpty() -> "Belum ada hasil. Impor manifest lalu jalankan pemindaian."
                 session != null && session.state != ScanSessionState.FINISHED -> "Pemindaian belum selesai: angka masih sementara."
                 else -> null
             }
-            buildSummary(rows, c, d, banner)
+            val ageDays = man?.let { (System.currentTimeMillis() - it.createdAt) / ResultRules.DAY_MS } ?: 0
+            buildSummary(rows, c, d, banner).copy(
+                manifestLabel = man?.label, manifestAgeDays = ageDays,
+                manifestBlocked = man != null && System.currentTimeMillis() - man.createdAt > DeletionGate.MANIFEST_MAX_AGE_MS,
+                scanText = session?.let { s -> (s.finishedAt ?: s.startedAt).let { ts -> "Pindai: " + SCAN_FMT.format(java.util.Date(ts)) } },
+                noScanYet = session == null && rows.isEmpty(),
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SummaryUi())
 

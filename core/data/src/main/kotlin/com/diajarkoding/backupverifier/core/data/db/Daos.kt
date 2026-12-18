@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.diajarkoding.backupverifier.core.model.DeleteMethod
 import com.diajarkoding.backupverifier.core.model.DeleteOutcome
 import com.diajarkoding.backupverifier.core.model.DirState
 import com.diajarkoding.backupverifier.core.model.FileStatus
@@ -57,6 +58,12 @@ abstract class ScanDao {
     @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen AND state = 'DONE'")
     abstract suspend fun countDone(gen: Int): Int
 
+    @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen AND state = 'DONE'")
+    abstract fun observeDirsDone(gen: Int): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen")
+    abstract fun observeDirsTotal(gen: Int): Flow<Int>
+
     @Query("UPDATE dir_state SET state = :state WHERE scanGen = :gen AND path = :path")
     abstract suspend fun setDirState(gen: Int, path: String, state: DirState)
 
@@ -90,8 +97,13 @@ abstract class ScanDao {
     @Query("UPDATE scan_session SET state = 'FINISHED', finishedAt = :now, filesSeen = :files, bytesRead = :bytes WHERE id = :id")
     abstract suspend fun markFinished(id: Long, now: Long, files: Long, bytes: Long)
 
-    @Query("SELECT status, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file GROUP BY status")
-    abstract fun observeStatusSummary(): Flow<List<StatusCount>>
+    /** Ukuran file yang sudah diperiksa di sesi (scanGen) ini; bertambah selama pindai, juga pada pindai ulang. */
+    @Query("SELECT COALESCE(SUM(size), 0) FROM local_file WHERE scanGen = :gen")
+    abstract fun observeBytesSeen(gen: Int): Flow<Long>
+
+    /** Ringkasan status file yang sudah diperiksa di sesi (scanGen) ini saja, bukan sisa sesi lama. */
+    @Query("SELECT status, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE scanGen = :gen GROUP BY status")
+    abstract fun observeStatusSummary(gen: Int): Flow<List<StatusCount>>
 
     @Query("SELECT COUNT(*) FROM local_file WHERE status = 'VERIFIED' AND size > 49152")
     abstract suspend fun countVerifiedAboveSmallLimit(): Int
@@ -111,6 +123,32 @@ abstract class ScanDao {
 
 @Dao
 interface ResultsDao {
+    /** Grup: 0 = siap dihapus (VERIFIED, lama), 1 = masih baru (VERIFIED), 2 = kemungkinan cocok (perlu tahap 3). */
+    @Query(
+        "SELECT * FROM (SELECT id, relPath, size, lastModified, status, " +
+            "CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END AS grp " +
+            "FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') " +
+            "AND (:media = 0 OR (:media = 1 AND (lower(relPath) LIKE '%.jpg' OR lower(relPath) LIKE '%.jpeg' OR lower(relPath) LIKE '%.png' OR lower(relPath) LIKE '%.heic' OR lower(relPath) LIKE '%.webp' OR lower(relPath) LIKE '%.gif')) " +
+            "OR (:media = 2 AND (lower(relPath) LIKE '%.mp4' OR lower(relPath) LIKE '%.mov' OR lower(relPath) LIKE '%.mkv' OR lower(relPath) LIKE '%.3gp' OR lower(relPath) LIKE '%.webm')))) " +
+            "WHERE (:grp < 0 OR grp = :grp) ORDER BY grp ASC, size DESC, id ASC",
+    )
+    fun folderFiles(folder: String, cutoff: Long, grp: Int, media: Int): PagingSource<Int, FolderFileRow>
+
+    @Query(
+        "SELECT id, size, CASE WHEN lastModified >= :cutoff THEN 1 ELSE 0 END AS recent FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') " +
+            "AND (CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END) = :grp",
+    )
+    suspend fun folderGroupIds(folder: String, cutoff: Long, grp: Int): List<GroupIdRow>
+
+    @Query(
+        "SELECT CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END AS grp, " +
+            "COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') GROUP BY grp",
+    )
+    fun observeFolderGroups(folder: String, cutoff: Long): Flow<List<GroupTotalRow>>
+
+    @Query("SELECT * FROM local_file WHERE id = :id")
+    suspend fun fileById(id: Long): LocalFileEntity?
+
     /** Semua baris selain EXCLUDED jatuh ke tepat satu grup; kartu dihitung dari grup ini lewat ResultRules.categoryOf. */
     @Query(
         "SELECT status, CASE WHEN lastModified >= :cutoff THEN 1 ELSE 0 END AS isRecent, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes " +
@@ -146,6 +184,42 @@ interface ResultsDao {
 
 @Dao
 interface DeleteDao {
+    /** Sampah dikelompokkan per batch (layar Sampah). */
+    @Query(
+        "SELECT batchId, MIN(originalPath) AS samplePath, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes, MIN(requestedAt) AS at FROM deletion_log t " +
+            "WHERE t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id) " +
+            "GROUP BY batchId ORDER BY MAX(id) DESC",
+    )
+    fun trashBatches(): PagingSource<Int, TrashBatchRow>
+
+    /** Riwayat per batch+metode. [filter]: 0 semua, 1 sampah, 2 permanen, 3 gagal/dilewati. */
+    @Query(
+        "SELECT batchId, method, MIN(requestedAt) AS at, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes, " +
+            "SUM(CASE WHEN outcome = 'FAILED' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN outcome = 'SKIPPED_CHANGED' THEN 1 ELSE 0 END) AS skipped, " +
+            "SUM(CASE WHEN outcome = 'PENDING' THEN 1 ELSE 0 END) AS pending, MIN(originalPath) AS samplePath FROM deletion_log " +
+            "WHERE (:filter = 0 OR (:filter = 1 AND method = 'TRASH') OR (:filter = 2 AND method = 'DELETE_PERMANENT') OR (:filter = 3 AND outcome IN ('FAILED','SKIPPED_CHANGED'))) " +
+            "GROUP BY batchId, method ORDER BY MAX(id) DESC",
+    )
+    fun historyBatches(filter: Int): PagingSource<Int, HistoryBatchRow>
+
+    @Query("SELECT * FROM deletion_log WHERE batchId = :batchId AND method = :method ORDER BY id ASC")
+    fun batchRows(batchId: String, method: DeleteMethod): PagingSource<Int, DeletionLogEntity>
+
+    /** Ringkasan satu batch hapus per outcome (layar Hasil). */
+    @Query("SELECT outcome, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM deletion_log WHERE batchId = :batchId AND method <> 'RESTORE' GROUP BY outcome")
+    suspend fun batchSummary(batchId: String): List<OutcomeAgg>
+
+    @Query("SELECT method FROM deletion_log WHERE batchId = :batchId AND method <> 'RESTORE' LIMIT 1")
+    suspend fun batchMethod(batchId: String): DeleteMethod?
+
+    /** Isi batch yang masih ada di sampah (untuk URUNGKAN). */
+    @Query(
+        "SELECT * FROM deletion_log t WHERE t.batchId = :batchId AND t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id) ORDER BY t.id ASC",
+    )
+    suspend fun batchTrashRows(batchId: String): List<DeletionLogEntity>
+
     // ---- deletion_log
     @Insert suspend fun insertLog(e: DeletionLogEntity): Long
 

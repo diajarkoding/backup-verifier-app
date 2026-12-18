@@ -6,7 +6,22 @@ import java.io.File
 import java.time.Instant
 
 /** Manifest ditolak. [message] sudah dalam bahasa Indonesia dan aman ditampilkan ke pengguna. */
-class ManifestRejectedException(message: String) : Exception(message)
+class ManifestRejectedException(message: String, val rule: ManifestRule = ManifestRule.OTHER) : Exception(message)
+
+/** Aturan validasi (4.5) dalam urutan pemeriksaan; dipakai UI untuk checklist ✓/✗. OTHER tidak tampil di checklist. */
+enum class ManifestRule(val label: String) {
+    SIZE("Ukuran ≤ 200 MB"),
+    HEADER("Berkas SQLite yang valid"),
+    INTEGRITY("Integritas database (integrity_check)"),
+    OBJECTS("Tanpa trigger/view/objek asing"),
+    STRUCTURE("Tabel & kolom wajib lengkap"),
+    META("Metadata lengkap"),
+    VERSION("Versi pembaca didukung"),
+    ALGO("Algoritma hash sha256"),
+    ENTRY_DATA("Panjang hash & ukuran entri benar"),
+    ENTRY_COUNT("Jumlah entri sesuai"),
+    OTHER("Lainnya"),
+}
 
 class ManifestMeta(
     val label: String,
@@ -29,20 +44,20 @@ object ManifestValidator {
     private val REQUIRED_ENTRY_COLUMNS = setOf("id", "size", "sha256", "partial", "rel_path")
 
     fun validate(file: File, fallbackLabel: String = file.nameWithoutExtension): ManifestMeta {
-        if (file.length() > MAX_BYTES) reject("Ukuran file melebihi batas 200 MB.")
+        if (file.length() > MAX_BYTES) reject("Ukuran file melebihi batas 200 MB.", ManifestRule.SIZE)
         val head = ByteArray(MAGIC.size)
         val n = file.inputStream().use { it.read(head) }
-        if (n != MAGIC.size || !head.contentEquals(MAGIC)) reject("Bukan file manifest SQLite (header tidak valid).")
+        if (n != MAGIC.size || !head.contentEquals(MAGIC)) reject("Bukan file manifest SQLite (header tidak valid).", ManifestRule.HEADER)
         val db = try {
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
         } catch (e: SQLiteException) {
-            reject("Manifest rusak, tidak bisa dibuka: ${e.message}")
+            reject("Manifest rusak, tidak bisa dibuka: ${e.message}", ManifestRule.HEADER)
         }
         db.use {
             try {
                 return check(it, fallbackLabel)
             } catch (e: SQLiteException) {
-                reject("Manifest rusak atau skemanya tidak sesuai: ${e.message}")
+                reject("Manifest rusak atau skemanya tidak sesuai: ${e.message}", ManifestRule.INTEGRITY)
             }
         }
     }
@@ -50,7 +65,7 @@ object ManifestValidator {
     private fun check(db: SQLiteDatabase, fallbackLabel: String): ManifestMeta {
         // 1) integritas
         val ic = db.rawQuery("PRAGMA integrity_check", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        if (ic != listOf("ok")) reject("Manifest rusak: integrity_check gagal (${ic.firstOrNull()}).")
+        if (ic != listOf("ok")) reject("Manifest rusak: integrity_check gagal (${ic.firstOrNull()}).", ManifestRule.INTEGRITY)
 
         // 2) hanya objek yang dikenal; tolak trigger/view/objek lain
         val tables = mutableSetOf<String>()
@@ -62,24 +77,24 @@ object ManifestValidator {
                     "index" -> name in INDEXES || name.startsWith("sqlite_autoindex_")
                     else -> false
                 }
-                if (!ok) reject("Manifest berisi objek tak dikenal ($type '$name'); ditolak demi keamanan (trigger/view tidak diizinkan).")
+                if (!ok) reject("Manifest berisi objek tak dikenal ($type '$name'); ditolak demi keamanan (trigger/view tidak diizinkan).", ManifestRule.OBJECTS)
             }
         }
-        if ("meta" !in tables || "entry" !in tables) reject("Manifest tidak lengkap: tabel meta/entry tidak ada.")
+        if ("meta" !in tables || "entry" !in tables) reject("Manifest tidak lengkap: tabel meta/entry tidak ada.", ManifestRule.STRUCTURE)
         val cols = db.rawQuery("PRAGMA table_info(entry)", null).use { c -> buildSet { while (c.moveToNext()) add(c.getString(1)) } }
-        if (!cols.containsAll(REQUIRED_ENTRY_COLUMNS)) reject("Tabel entry kehilangan kolom wajib: ${REQUIRED_ENTRY_COLUMNS - cols}.")
+        if (!cols.containsAll(REQUIRED_ENTRY_COLUMNS)) reject("Tabel entry kehilangan kolom wajib: ${REQUIRED_ENTRY_COLUMNS - cols}.", ManifestRule.STRUCTURE)
 
         // 3) meta
         val meta = db.rawQuery("SELECT key, value FROM meta", null).use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1)) } }
-        fun intMeta(k: String): Int = meta[k]?.toIntOrNull() ?: reject("Meta '$k' hilang atau bukan angka.")
-        fun strMeta(k: String): String = meta[k]?.takeIf { it.isNotBlank() } ?: reject("Meta '$k' hilang.")
+        fun intMeta(k: String): Int = meta[k]?.toIntOrNull() ?: reject("Meta '$k' hilang atau bukan angka.", ManifestRule.META)
+        fun strMeta(k: String): String = meta[k]?.takeIf { it.isNotBlank() } ?: reject("Meta '$k' hilang.", ManifestRule.META)
         val formatVersion = intMeta("format_version")
         val minReader = intMeta("min_reader_version")
-        if (minReader > SUPPORTED_MIN_READER) reject("Manifest ini butuh app versi lebih baru (min_reader_version=$minReader). Perbarui app.")
+        if (minReader > SUPPORTED_MIN_READER) reject("Manifest ini butuh app versi lebih baru (min_reader_version=$minReader). Perbarui app.", ManifestRule.VERSION)
         val algo = strMeta("hash_algo")
-        if (algo != "sha256") reject("Algoritma hash '$algo' tidak didukung (hanya sha256).")
+        if (algo != "sha256") reject("Algoritma hash '$algo' tidak didukung (hanya sha256).", ManifestRule.ALGO)
         val entryCount = intMeta("entry_count")
-        val created = try { Instant.parse(strMeta("created_at")).toEpochMilli() } catch (_: Exception) { reject("Meta 'created_at' bukan tanggal ISO-8601 yang valid.") }
+        val created = try { Instant.parse(strMeta("created_at")).toEpochMilli() } catch (_: Exception) { reject("Meta 'created_at' bukan tanggal ISO-8601 yang valid.", ManifestRule.META) }
 
         // 4) isi entri: panjang hash dan ukuran (tidak boleh hanya bergantung pada constraint skema)
         val bad = db.rawQuery(
@@ -87,9 +102,9 @@ object ManifestValidator {
                 "OR typeof(partial) <> 'blob' OR length(partial) <> 16 OR typeof(size) <> 'integer' OR size <= 0",
             null,
         ).use { it.moveToFirst(); it.getLong(0) }
-        if (bad != 0L) reject("Manifest tidak valid: $bad entri punya hash/ukuran yang salah (hash harus 32 byte, sidik jari 16 byte).")
+        if (bad != 0L) reject("Manifest tidak valid: $bad entri punya hash/ukuran yang salah (hash harus 32 byte, sidik jari 16 byte).", ManifestRule.ENTRY_DATA)
         val actual = db.rawQuery("SELECT COUNT(*) FROM entry", null).use { it.moveToFirst(); it.getLong(0) }
-        if (actual != entryCount.toLong()) reject("Jumlah entri ($actual) tidak sama dengan entry_count di meta ($entryCount); manifest terpotong atau diubah.")
+        if (actual != entryCount.toLong()) reject("Jumlah entri ($actual) tidak sama dengan entry_count di meta ($entryCount); manifest terpotong atau diubah.", ManifestRule.ENTRY_COUNT)
 
         return ManifestMeta(
             label = meta["source_label"]?.takeIf { it.isNotBlank() } ?: fallbackLabel,
@@ -99,5 +114,5 @@ object ManifestValidator {
         )
     }
 
-    private fun reject(msg: String): Nothing = throw ManifestRejectedException(msg)
+    private fun reject(msg: String, rule: ManifestRule = ManifestRule.OTHER): Nothing = throw ManifestRejectedException(msg, rule)
 }

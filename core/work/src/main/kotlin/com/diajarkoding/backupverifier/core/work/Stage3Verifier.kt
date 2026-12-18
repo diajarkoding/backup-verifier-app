@@ -28,8 +28,11 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-data class Stage3Scope(val includeRecent: Boolean, val recentCutoff: Long, val folder: String? = null)
-data class Stage3Progress(val done: Int, val total: Long, val verified: Int)
+data class Stage3Scope(val includeRecent: Boolean, val recentCutoff: Long, val folder: String? = null,
+    /** Bila tidak null: hanya id ini yang diverifikasi (pilihan eksplisit pengguna). Selalu irisan dengan filter status/umur. */
+    val ids: Set<Long>? = null,
+)
+data class Stage3Progress(val done: Int, val total: Long, val verified: Int, val mismatch: Int = 0, val changed: Int = 0, val bytesDone: Long = 0)
 data class Stage3Result(
     val sessionId: String,
     val verified: Int = 0,
@@ -60,14 +63,16 @@ class Stage3Verifier(
         throttle?.start()
         try {
             dao.dropOtherSessions(sessionId)
-            val total = dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n
-            val verified = AtomicInteger(); val mismatch = AtomicInteger(); val changed = AtomicInteger(); val unreadable = AtomicInteger(); val done = AtomicInteger()
+            // Dengan ids: hitung hanya id yang MASIH kandidat (id basi/terfilter tidak pernah diproses, jadi tidak boleh masuk total).
+            val total = if (scope.ids == null) dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n else countSelected(scope)
+            val verified = AtomicInteger(); val mismatch = AtomicInteger(); val changed = AtomicInteger(); val unreadable = AtomicInteger(); val done = AtomicInteger(); val bytesDone = java.util.concurrent.atomic.AtomicLong()
             var after = 0L
             while (true) {
                 val batch = dao.stage3Batch(after, if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder, 200)
                 if (batch.isEmpty()) break
+                val work = if (scope.ids == null) batch else batch.filter { it.id in scope.ids }
                 coroutineScope {
-                    batch.map { c ->
+                    work.map { c ->
                         async(Dispatchers.IO) {
                             when (verifyOne(sessionId, c)) {
                                 FileStatus.VERIFIED -> verified.incrementAndGet()
@@ -75,7 +80,7 @@ class Stage3Verifier(
                                 FileStatus.CHANGED_SINCE_HASH -> changed.incrementAndGet()
                                 else -> unreadable.incrementAndGet()
                             }
-                            onProgress(Stage3Progress(done.incrementAndGet(), total, verified.get()))
+                            onProgress(Stage3Progress(done.incrementAndGet(), total, verified.get(), mismatch.get(), changed.get(), bytesDone.addAndGet(c.size)))
                         }
                     }.awaitAll()
                 }
@@ -83,6 +88,16 @@ class Stage3Verifier(
             }
             return Stage3Result(sessionId, verified.get(), mismatch.get(), changed.get(), unreadable.get())
         } finally { throttle?.stop(); lock.release(Operation.VERIFY) }
+    }
+
+    private suspend fun countSelected(scope: Stage3Scope): Long {
+        var n = 0L; var after = 0L
+        while (true) {
+            val b = dao.stage3Batch(after, if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder, 200)
+            if (b.isEmpty()) return n
+            n += b.count { it.id in scope.ids!! }
+            after = b.last().id
+        }
     }
 
     private fun stat(path: String): FileStat? = try {
