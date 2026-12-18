@@ -4,7 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,8 +58,16 @@ fun ResultsScreen(onUnsafe: () -> Unit, onFolder: (String) -> Unit, onScan: () -
                 Button(onClick = onVerify, modifier = Modifier.weight(1f)) { Text("Verifikasi & hapus") }
             }
         }
-        items(s.cards, key = { it.category.name }, contentType = { "card" }) { c ->
-            SummaryCard(c.title, c.filesText, c.bytesText, c.note, c.tone.toBv())
+        item(key = "cards", contentType = "cards") {
+            // Grid 2x2; satu kolom bila font diperbesar agar teks tidak terpotong.
+            val oneColumn = LocalDensity.current.fontScale > 1.3f
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                s.cards.chunked(if (oneColumn) 1 else 2).forEach { rowCards ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.height(IntrinsicSize.Max)) {
+                        rowCards.forEach { c -> SummaryCard(c.title, c.filesText, c.bytesText, c.note, c.tone.toBv(), Modifier.weight(1f).fillMaxHeight()) }
+                    }
+                }
+            }
         }
         s.excludedText?.let { t -> item(key = "excluded", contentType = "note") { Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         item(key = "days", contentType = "days") { DaysStepper(s.newFileDays, vm::setDays) }

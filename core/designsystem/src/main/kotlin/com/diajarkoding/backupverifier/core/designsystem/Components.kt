@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -47,11 +49,18 @@ fun BvTone.colors(): ToneColors {
 @Composable
 fun StatusChip(text: String, tone: BvTone, modifier: Modifier = Modifier) {
     val col = tone.colors()
+    val glyph = when (tone) {
+        BvTone.Safe -> BvIcons.Check
+        BvTone.Unsafe, BvTone.Error -> BvIcons.Warning
+        BvTone.Fresh -> BvIcons.History
+        else -> null
+    }
     Surface(modifier, shape = StatusChipShape, color = col.container, contentColor = col.content) {
-        Text(
-            text, style = MaterialTheme.typography.labelMedium.tabular(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Ikon dekoratif: arti sudah ada di teks (contentDescription = null).
+            if (glyph != null) Icon(glyph, contentDescription = null, modifier = Modifier.size(14.dp))
+            Text(text, style = MaterialTheme.typography.labelMedium.tabular(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

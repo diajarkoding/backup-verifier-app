@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -39,6 +41,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.diajarkoding.backupverifier.core.designsystem.Banner
 import com.diajarkoding.backupverifier.core.designsystem.BackupVerifierTheme
+import com.diajarkoding.backupverifier.core.designsystem.BvIcons
 import com.diajarkoding.backupverifier.core.designsystem.BvTone
 import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
 import com.diajarkoding.backupverifier.core.designsystem.SectionCard
@@ -55,13 +58,13 @@ import com.diajarkoding.backupverifier.feature.scan.ScanScreen
 import com.diajarkoding.backupverifier.feature.trash.TrashScreen
 import dagger.hilt.android.AndroidEntryPoint
 
-private data class Dest(val route: String, val label: String, val glyph: String)
+private data class Dest(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val TOP = listOf(
-    Dest("results", "Ringkasan", "◧"),
-    Dest("manifest", "Manifest", "▤"),
-    Dest("trash", "Sampah", "⌫"),
-    Dest("log", "Riwayat", "≡"),
+    Dest("results", "Ringkasan", BvIcons.Dashboard),
+    Dest("manifest", "Manifest", BvIcons.Manifest),
+    Dest("trash", "Sampah", BvIcons.Trash),
+    Dest("log", "Riwayat", BvIcons.History),
 )
 
 private val TITLES = mapOf(
@@ -121,14 +124,14 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         topBar = {
             TopAppBar(
                 title = { Text(TITLES[route] ?: "Backup Verifier") },
-                actions = { if (route == "results") TextButton(onClick = { nav.navigate("settings") }) { Text("Pengaturan") } },
-                navigationIcon = { if (!isTop && route != null) TextButton(onClick = { nav.popBackStack() }) { Text("‹ Kembali") } },
+                actions = { if (route == "results") IconButton(onClick = { nav.navigate("settings") }) { Icon(BvIcons.Settings, contentDescription = "Pengaturan") } },
+                navigationIcon = { if (!isTop && route != null) IconButton(onClick = { nav.popBackStack() }) { Icon(BvIcons.Back, contentDescription = "Kembali") } },
             )
         },
         bottomBar = {
             if (isTop) NavigationBar {
                 TOP.forEach { d ->
-                    NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Text(d.glyph, style = MaterialTheme.typography.titleMedium) }, label = { Text(d.label) })
+                    NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Icon(d.icon, contentDescription = null) }, label = { Text(d.label) })
                 }
             }
         },
