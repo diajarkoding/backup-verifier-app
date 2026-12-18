@@ -16,11 +16,19 @@ class Listing(val entries: List<DirEntry>, val error: String?)
  * `Android/` di root, folder berawalan titik, dan symlink tidak diikuti. File 0 byte tidak dibuang di sini
  * (dipakai pemindai untuk status EXCLUDED).
  */
-class DirectoryEnumerator(private val root: File) {
+class DirectoryEnumerator(private val root: File, extraExcluded: Set<String> = emptySet()) {
+    /** Path relatif terhadap root, huruf kecil, tanpa garis miring di tepi. Folder ini dan seluruh isinya dilewati. */
+    private val extra: Set<String> = extraExcluded.map { it.trim().trim('/').lowercase() }.filter { it.isNotEmpty() }.toSet()
 
     fun skipDir(entry: DirEntry): Boolean =
         entry.name.startsWith(".") ||
-            (File(entry.path).parentFile == root && entry.name.equals("Android", ignoreCase = true))
+            (File(entry.path).parentFile == root && entry.name.equals("Android", ignoreCase = true)) ||
+            (extra.isNotEmpty() && relative(entry.path) in extra)
+
+    private fun relative(path: String): String {
+        val r = root.path.trimEnd('/')
+        return path.removePrefix(r).trim('/').lowercase()
+    }
 
     fun list(dir: File): Listing {
         val out = ArrayList<DirEntry>()

@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -54,6 +59,22 @@ fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltVi
             Text("Bawaan sistem dan tidak bisa diubah.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SectionCard {
+            Text("Folder yang dikecualikan (buatan Anda)", style = MaterialTheme.typography.titleSmall)
+            Text("Folder ini dan isinya dilewati pada pemindaian berikutnya. Contoh: Download/Sementara", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            s.excluded.forEach { path ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(path, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { vm.removeExcluded(path) }) { Text("Hapus") }
+                }
+            }
+            var draft by remember { mutableStateOf("") }
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it }, singleLine = true, label = { Text("Path relatif dari root storage") },
+                isError = s.error != null, supportingText = s.error?.let { e -> { Text(e) } }, modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedButton(onClick = { vm.addExcluded(draft); draft = "" }, enabled = draft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Tambah pengecualian") }
+        }
+        SectionCard {
             Text("Metode hapus bawaan", style = MaterialTheme.typography.titleSmall)
             Text("Pindah ke Sampah (bisa dipulihkan). Hapus permanen selalu butuh ketik HAPUS.", style = MaterialTheme.typography.bodyMedium)
         }
@@ -85,10 +106,11 @@ fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltVi
 
         SectionTitle("Tentang")
         SectionCard {
-            KeyValueRow("Versi", BuildConfigVersion.NAME)
+            val ctx = LocalContext.current
+            val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "-" }
+            KeyValueRow("Versi", version)
             Text("Backup Verifier bekerja sepenuhnya offline. Tidak ada penghapusan otomatis atau terjadwal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-private object BuildConfigVersion { const val NAME = "0.1.0" }

@@ -14,12 +14,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @Immutable
-data class SettingsUi(val newFileDays: Int = ResultRules.DEFAULT_NEW_FILE_DAYS, val themeMode: String = "system", val dynamicColor: Boolean = false)
+data class SettingsUi(val newFileDays: Int = ResultRules.DEFAULT_NEW_FILE_DAYS, val themeMode: String = "system", val dynamicColor: Boolean = false, val excluded: List<String> = emptyList(), val error: String? = null)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val repo: SettingsRepository) : ViewModel() {
-    val state: StateFlow<SettingsUi> = combine(repo.newFileDays, repo.themeMode, repo.dynamicColor) { d, t, c -> SettingsUi(d, t, c) }
+    private val error = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    val state: StateFlow<SettingsUi> = combine(repo.newFileDays, repo.themeMode, repo.dynamicColor, repo.excludedFolders, error) { d, t, c, ex, e -> SettingsUi(d, t, c, ex.sorted(), e) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUi())
+
+    fun addExcluded(raw: String) { viewModelScope.launch { error.value = repo.addExcludedFolder(raw) } }
+    fun removeExcluded(p: String) { viewModelScope.launch { repo.removeExcludedFolder(p) } }
 
     fun setDays(d: Int) { viewModelScope.launch { repo.setNewFileDays(d) } }
     fun setTheme(m: String) { viewModelScope.launch { repo.setThemeMode(m) } }

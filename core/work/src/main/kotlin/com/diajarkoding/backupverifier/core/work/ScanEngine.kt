@@ -55,8 +55,9 @@ class ScanEngine(
     private val hashDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(4),
     private val commitChunk: Int = 500,
     private val recentMs: Long = 2 * 60_000L,
+    extraExcluded: Set<String> = emptySet(),
 ) {
-    private val enumerator = DirectoryEnumerator(root)
+    private val enumerator = DirectoryEnumerator(root, extraExcluded)
     private val hashers = ArrayBlockingQueue<Bvp1Hasher>(4).apply { repeat(4) { add(Bvp1Hasher()) } }
     private val filesSeen = AtomicLong()
     private val bytesRead = AtomicLong()

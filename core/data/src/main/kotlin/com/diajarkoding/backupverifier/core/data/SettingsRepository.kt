@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.diajarkoding.backupverifier.core.model.ResultRules
@@ -33,4 +34,27 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     /** Warna dinamis (Android 12+), mati secara default. */
     val dynamicColor: Flow<Boolean> = store.data.map { it[dynamicKey] ?: false }
     suspend fun setDynamicColor(on: Boolean) { store.edit { it[dynamicKey] = on } }
+
+    private val excludedKey = stringSetPreferencesKey("excluded_folders")
+
+    /** Folder tambahan yang tidak dipindai (path relatif dari root storage). Bawaan (Android/, titik, 0 byte) tidak ada di sini. */
+    val excludedFolders: Flow<Set<String>> = store.data.map { it[excludedKey] ?: emptySet() }
+
+    /** @return pesan galat atau null bila tersimpan. */
+    suspend fun addExcludedFolder(raw: String): String? {
+        val v = normalizeFolder(raw) ?: return "Path tidak valid. Contoh: Download/Sementara"
+        store.edit { it[excludedKey] = (it[excludedKey] ?: emptySet()) + v }
+        return null
+    }
+
+    suspend fun removeExcludedFolder(path: String) { store.edit { it[excludedKey] = (it[excludedKey] ?: emptySet()) - path } }
+
+    companion object {
+        /** Relatif, tanpa "..", tidak kosong, tanpa garis miring di tepi. null = ditolak. */
+        fun normalizeFolder(raw: String): String? {
+            val v = raw.trim().replace('\\', '/').trim('/')
+            if (v.isEmpty() || v.split('/').any { it == ".." || it == "." || it.isEmpty() }) return null
+            return v
+        }
+    }
 }
