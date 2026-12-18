@@ -2,6 +2,7 @@ package com.diajarkoding.backupverifier.feature.results
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +35,7 @@ import com.diajarkoding.backupverifier.core.model.UnsafeReason
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
-fun UnsafeScreen(modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewModel()) {
+fun UnsafeScreen(onOpen: (Long) -> Unit, modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val items = vm.items.collectAsLazyPagingItems()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.export(uri) }
@@ -49,7 +50,7 @@ fun UnsafeScreen(modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewMo
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             items(count = items.itemCount, key = items.itemKey { it.id }, contentType = items.itemContentType { "unsafe" }) { i ->
                 items[i]?.let {
-                    SectionCard {
+                    SectionCard(Modifier.clickable { onOpen(it.id) }) {
                         Text(it.path, style = MaterialTheme.typography.bodyMedium)
                         Text(it.detail, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         it.flag?.let { f -> StatusChip(f, BvTone.Fresh) }

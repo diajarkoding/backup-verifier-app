@@ -2,6 +2,8 @@ package com.diajarkoding.backupverifier.core.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.diajarkoding.backupverifier.core.model.ResultRules
@@ -20,4 +22,15 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setNewFileDays(days: Int) {
         store.edit { it[newFileDaysKey] = days.coerceIn(0, ResultRules.MAX_NEW_FILE_DAYS) }
     }
+
+    private val themeKey = stringPreferencesKey("theme_mode")
+    private val dynamicKey = booleanPreferencesKey("dynamic_color")
+
+    /** "system" | "light" | "dark". Nilai tak dikenal dianggap "system". */
+    val themeMode: Flow<String> = store.data.map { (it[themeKey] ?: "system").takeIf { m -> m in setOf("system", "light", "dark") } ?: "system" }
+    suspend fun setThemeMode(mode: String) { store.edit { it[themeKey] = mode } }
+
+    /** Warna dinamis (Android 12+), mati secara default. */
+    val dynamicColor: Flow<Boolean> = store.data.map { it[dynamicKey] ?: false }
+    suspend fun setDynamicColor(on: Boolean) { store.edit { it[dynamicKey] = on } }
 }

@@ -47,6 +47,7 @@ import com.diajarkoding.backupverifier.feature.delete.DeleteScreen
 import com.diajarkoding.backupverifier.feature.log.LogScreen
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
+import com.diajarkoding.backupverifier.feature.results.FileDetailScreen
 import com.diajarkoding.backupverifier.feature.results.ResultsScreen
 import com.diajarkoding.backupverifier.feature.results.UnsafeScreen
 import com.diajarkoding.backupverifier.feature.scan.ScanScreen
@@ -64,7 +65,7 @@ private val TOP = listOf(
 
 private val TITLES = mapOf(
     "results" to "Ringkasan", "manifest" to "Manifest", "trash" to "Sampah", "log" to "Riwayat",
-    "scan" to "Memindai storage", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus",
+    "scan" to "Memindai storage", "settings" to "Pengaturan", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus",
 )
 
 @AndroidEntryPoint
@@ -74,7 +75,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handle(intent)
         setContent {
-            BackupVerifierTheme { AppRoot() }
+            val sv: SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+            val st by sv.state.collectAsStateWithLifecycle()
+            val dark = when (st.themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
+            BackupVerifierTheme(darkTheme = dark, dynamicColor = st.dynamicColor) { AppRoot() }
         }
     }
 
@@ -116,6 +120,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         topBar = {
             TopAppBar(
                 title = { Text(TITLES[route] ?: "Backup Verifier") },
+                actions = { if (route == "results") TextButton(onClick = { nav.navigate("settings") }) { Text("Pengaturan") } },
                 navigationIcon = { if (!isTop && route != null) TextButton(onClick = { nav.popBackStack() }) { Text("‹ Kembali") } },
             )
         },
@@ -134,7 +139,9 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(m) }
             composable("scan") { ScanScreen(m) }
-            composable("unsafe") { UnsafeScreen(m) }
+            composable("unsafe") { UnsafeScreen(onOpen = { nav.navigate("file/$it") }, modifier = m) }
+            composable("file/{id}", arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType })) { FileDetailScreen(m) }
+            composable("settings") { SettingsScreen(m) }
             composable("delete") { DeleteScreen(m) }
         }
     }

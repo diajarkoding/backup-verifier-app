@@ -111,6 +111,9 @@ abstract class ScanDao {
 
 @Dao
 interface ResultsDao {
+    @Query("SELECT * FROM local_file WHERE id = :id")
+    suspend fun fileById(id: Long): LocalFileEntity?
+
     /** Semua baris selain EXCLUDED jatuh ke tepat satu grup; kartu dihitung dari grup ini lewat ResultRules.categoryOf. */
     @Query(
         "SELECT status, CASE WHEN lastModified >= :cutoff THEN 1 ELSE 0 END AS isRecent, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes " +
