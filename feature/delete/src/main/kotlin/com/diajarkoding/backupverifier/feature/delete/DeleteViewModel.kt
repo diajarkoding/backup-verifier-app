@@ -81,13 +81,27 @@ data class DeleteUi(
     val canDeletePermanentStep: Boolean = false,
 )
 
-private data class Local(
+internal data class Local(
     val phase: Phase = Phase.IDLE, val session: String? = null, val cutoff: Long = 0, val includeRecent: Boolean = false,
+    /** Dibekukan saat verifikasi: dipakai verifier, eksekutor, dan hitungan "siap dihapus". TIDAK mengubah sakelar [includeRecent] milik pengguna. */
+    val sessionIncludeRecent: Boolean = false,
     val permanent: Boolean = false, val typed: String = "", val scope: CountBytes = CountBytes(0, 0), val progress: String? = null,
     val verifySummary: String? = null, val result: String? = null, val manifestText: String = "", val block: String? = null,
     val thumbs: List<Thumb> = emptyList(),
     val vp: com.diajarkoding.backupverifier.core.work.Stage3Progress? = null, val resultBatch: String? = null,
 )
+
+/** Dengan pilihan eksplisit, file baru yang dipilih ikut; tanpa pilihan, ikuti sakelar pengguna. */
+internal fun verifyIncludeRecent(userSwitch: Boolean, selectionEmpty: Boolean, selectionHasRecent: Boolean): Boolean =
+    if (selectionEmpty) userSwitch else selectionHasRecent
+
+/**
+ * Pilihan berubah setelah verifikasi selesai → hasil verifikasi itu tidak lagi sesuai dengan yang tampil di layar.
+ * Buang sesi supaya pengguna harus memverifikasi ulang (gerbang hapus tidak pernah memakai sesi basi).
+ */
+internal fun Local.invalidatedBySelectionChange(): Local =
+    if (phase != Phase.VERIFIED) this
+    else copy(phase = Phase.IDLE, session = null, vp = null, verifySummary = null, thumbs = emptyList(), sessionIncludeRecent = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -109,7 +123,7 @@ class DeleteViewModel @Inject constructor(
 
     val state: StateFlow<DeleteUi> = combine(local, lock.current, days, combine(old, recent) { o, r -> o to r }, selection.state) { l, busy, d, or, sel ->
         val o = or.first; val r = or.second
-        val selected = if (l.includeRecent) CountBytes(o.n + r.n, o.bytes + r.bytes) else o
+        val selected = if (l.sessionIncludeRecent) CountBytes(o.n + r.n, o.bytes + r.bytes) else o
         val ready = l.session != null && l.phase in setOf(Phase.VERIFIED, Phase.DONE)
         val blocked = l.block ?: busy?.let { "Sedang berjalan: ${it.label}" }
         DeleteUi(
@@ -131,7 +145,17 @@ class DeleteViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DeleteUi())
 
-    init { refresh() }
+    init {
+        // Cakupan harus mengikuti pilihan (SelectionHolder) yang diubah dari layar folder; emisi pertama = refresh awal.
+        viewModelScope.launch {
+            var first = true
+            selection.state.collect {
+                if (!first) local.update { l -> l.invalidatedBySelectionChange() }
+                first = false
+                refresh()
+            }
+        }
+    }
 
     fun refresh() {
         viewModelScope.launch {
@@ -170,8 +194,8 @@ class DeleteViewModel @Inject constructor(
             val cutoff = ResultRules.cutoff(System.currentTimeMillis(), days.value)
             val sel = selection.state.value
             // Dengan pilihan eksplisit: file baru yang dipilih ikut; tanpa pilihan: ikuti sakelar.
-            val includeRecent = if (sel.isEmpty) local.value.includeRecent else sel.hasRecent
-            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, includeRecent = includeRecent, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList(), vp = null, resultBatch = null) }
+            val includeRecent = verifyIncludeRecent(local.value.includeRecent, sel.isEmpty, sel.hasRecent)
+            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, sessionIncludeRecent = includeRecent, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList(), vp = null, resultBatch = null) }
             try {
                 val ids = if (sel.isEmpty) null else sel.files.keys
                 val res = Stage3Verifier(dao, access, lock, ThrottleController(ctx)).run(session, Stage3Scope(includeRecent, cutoff, null, ids)) { p ->
@@ -188,7 +212,7 @@ class DeleteViewModel @Inject constructor(
     }
 
     private suspend fun loadThumbs(session: String) {
-        val recs = dao.verifiedBatch(session, "", if (local.value.includeRecent) 1 else 0, local.value.cutoff, 6)
+        val recs = dao.verifiedBatch(session, "", if (local.value.sessionIncludeRecent) 1 else 0, local.value.cutoff, 6)
         val thumbs = withContext(Dispatchers.IO) { recs.map { Thumb(File(it.path).name, thumbOf(File(it.path))) } }
         local.update { it.copy(thumbs = thumbs) }
     }
@@ -212,7 +236,7 @@ class DeleteViewModel @Inject constructor(
             val conf = if (l.permanent) PermanentConfirmation.parse(l.typed) ?: run { local.update { it.copy(result = "Ketik HAPUS persis untuk hapus permanen.") }; access.close(); return@launch } else null
             local.update { it.copy(phase = Phase.DELETING, progress = "Memproses…", result = null) }
             try {
-                val r = executor.executeSession(l.session!!, access, conf, l.includeRecent, l.cutoff) { n ->
+                val r = executor.executeSession(l.session!!, access, conf, l.sessionIncludeRecent, l.cutoff) { n ->
                     local.update { it.copy(progress = "Memproses ${Format.count(n.toLong())} file…") }
                 }
                 val msg = r.refused?.let { "Ditolak: $it" }
