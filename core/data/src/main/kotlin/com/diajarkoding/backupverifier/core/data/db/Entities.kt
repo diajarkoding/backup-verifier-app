@@ -131,3 +131,7 @@ data class VerificationEntity(
 
 data class Stage3Candidate(val id: Long, val path: String, val relPath: String, val size: Long, val lastModified: Long)
 data class CountBytes(val n: Long, val bytes: Long)
+
+data class FolderFileRow(val id: Long, val relPath: String, val size: Long, val lastModified: Long, val status: FileStatus, val grp: Int)
+data class GroupIdRow(val id: Long, val size: Long, val recent: Int)
+data class GroupTotalRow(val grp: Int, val n: Long, val bytes: Long)

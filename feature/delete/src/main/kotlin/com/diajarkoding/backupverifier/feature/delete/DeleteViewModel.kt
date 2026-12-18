@@ -17,6 +17,7 @@ import com.diajarkoding.backupverifier.core.data.delete.DeleteExecutor
 import com.diajarkoding.backupverifier.core.data.delete.DeletionGate
 import com.diajarkoding.backupverifier.core.data.delete.OperationLock
 import com.diajarkoding.backupverifier.core.data.delete.PermanentConfirmation
+import com.diajarkoding.backupverifier.core.data.delete.SelectionHolder
 import com.diajarkoding.backupverifier.core.data.manifest.ManifestRepository
 import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.model.ResultRules
@@ -68,6 +69,8 @@ data class DeleteUi(
     val typed: String = "",
     val thumbs: ImmutableList<Thumb> = persistentListOf(),
     val resultText: String? = null,
+    /** Teks pilihan eksplisit dari daftar folder; null = tanpa pilihan (semua kandidat). */
+    val selectionText: String? = null,
 )
 
 private data class Local(
@@ -87,6 +90,7 @@ class DeleteViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val executor: DeleteExecutor,
     private val lock: OperationLock,
+    private val selection: SelectionHolder,
 ) : ViewModel() {
     private val local = MutableStateFlow(Local())
     private val days = settings.newFileDays.stateIn(viewModelScope, SharingStarted.Eagerly, ResultRules.DEFAULT_NEW_FILE_DAYS)
@@ -94,7 +98,8 @@ class DeleteViewModel @Inject constructor(
     private val old = local.flatMapLatest { l -> l.session?.let { dao.observeVerifiedOld(it, l.cutoff) } ?: flowOf(CountBytes(0, 0)) }
     private val recent = local.flatMapLatest { l -> l.session?.let { dao.observeVerifiedRecent(it, l.cutoff) } ?: flowOf(CountBytes(0, 0)) }
 
-    val state: StateFlow<DeleteUi> = combine(local, lock.current, days, old, recent) { l, busy, d, o, r ->
+    val state: StateFlow<DeleteUi> = combine(local, lock.current, days, combine(old, recent) { o, r -> o to r }, selection.state) { l, busy, d, or, sel ->
+        val o = or.first; val r = or.second
         val selected = if (l.includeRecent) CountBytes(o.n + r.n, o.bytes + r.bytes) else o
         val ready = l.session != null && l.phase in setOf(Phase.VERIFIED, Phase.DONE)
         val blocked = l.block ?: busy?.let { "Sedang berjalan: ${it.label}" }
@@ -108,6 +113,7 @@ class DeleteViewModel @Inject constructor(
             canVerify = blocked == null && l.scope.n > 0 && l.phase in setOf(Phase.IDLE, Phase.VERIFIED, Phase.DONE),
             canDelete = blocked == null && ready && selected.n > 0 && (!l.permanent || PermanentConfirmation.parse(l.typed) != null),
             permanent = l.permanent, typed = l.typed, thumbs = l.thumbs.toImmutableList(), resultText = l.result,
+            selectionText = if (sel.isEmpty) null else "${Format.count(sel.count.toLong())} file pilihan dari ${sel.folder.ifEmpty { "(root penyimpanan)" }} · ${Format.bytes(sel.bytes)}",
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DeleteUi())
 
@@ -125,9 +131,15 @@ class DeleteViewModel @Inject constructor(
             }
             val text = m?.let { "${it.label} · ${Format.count(it.entryCount.toLong())} entri · umur ${(System.currentTimeMillis() - it.createdAt) / ResultRules.DAY_MS} hari" } ?: "-"
             val cutoff = ResultRules.cutoff(System.currentTimeMillis(), days.value)
-            local.update { l -> l.copy(manifestText = text, block = block, scope = dao.stage3Scope(if (l.includeRecent) 1 else 0, cutoff, null)) }
+            val sel = selection.state.value
+            local.update { l ->
+                val scope = if (sel.isEmpty) dao.stage3Scope(if (l.includeRecent) 1 else 0, cutoff, null) else CountBytes(sel.count.toLong(), sel.bytes)
+                l.copy(manifestText = text, block = block, scope = scope)
+            }
         }
     }
+
+    fun clearSelection() { selection.clear(); refresh() }
 
     fun setIncludeRecent(v: Boolean) { local.update { it.copy(includeRecent = v) }; refresh() }
     fun setPermanent(v: Boolean) = local.update { it.copy(permanent = v, typed = "") }
@@ -139,9 +151,13 @@ class DeleteViewModel @Inject constructor(
             val access = manifests.openAccess() ?: return@launch
             val session = UUID.randomUUID().toString()
             val cutoff = ResultRules.cutoff(System.currentTimeMillis(), days.value)
-            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList()) }
+            val sel = selection.state.value
+            // Dengan pilihan eksplisit: file baru yang dipilih ikut; tanpa pilihan: ikuti sakelar.
+            val includeRecent = if (sel.isEmpty) local.value.includeRecent else sel.hasRecent
+            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, includeRecent = includeRecent, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList()) }
             try {
-                val res = Stage3Verifier(dao, access, lock, ThrottleController(ctx)).run(session, Stage3Scope(local.value.includeRecent, cutoff)) { p ->
+                val ids = if (sel.isEmpty) null else sel.files.keys
+                val res = Stage3Verifier(dao, access, lock, ThrottleController(ctx)).run(session, Stage3Scope(includeRecent, cutoff, null, ids)) { p ->
                     local.update { it.copy(progress = "Memverifikasi ${Format.count(p.done.toLong())} / ${Format.count(p.total)} (cocok: ${Format.count(p.verified.toLong())})") }
                 }
                 if (res.refused != null) { local.update { it.copy(phase = Phase.IDLE, progress = null, result = "Ditolak: ${res.refused}") }; return@launch }
@@ -185,6 +201,7 @@ class DeleteViewModel @Inject constructor(
                 val msg = r.refused?.let { "Ditolak: $it" }
                     ?: "Selesai (${if (conf != null) "hapus permanen" else "dipindah ke sampah"}): ${r.ok} berhasil, ${r.skippedChanged} dilewati karena berubah, ${r.failed} gagal. Lihat Riwayat untuk rinciannya."
                 local.update { it.copy(phase = Phase.DONE, progress = null, result = msg, session = if (r.refused == null) null else it.session, typed = "") }
+                if (r.refused == null) selection.clear()
             } finally { access.close(); refresh() }
         }
     }

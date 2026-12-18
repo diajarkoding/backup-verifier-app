@@ -51,7 +51,12 @@ fun DeleteScreen(modifier: Modifier = Modifier, vm: DeleteViewModel = hiltViewMo
 
         SectionTitle("1. Verifikasi penuh")
         SectionCard {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            s.selectionText?.let { sel ->
+                Text("Pilihan Anda: $sel", style = MaterialTheme.typography.titleSmall)
+                Text("Hanya file terpilih yang diverifikasi dan diproses.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!working) androidx.compose.material3.TextButton(onClick = vm::clearSelection) { Text("Hapus pilihan, pakai semua kandidat") }
+            }
+            if (s.selectionText == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Switch(checked = s.includeRecent, onCheckedChange = vm::setIncludeRecent, enabled = !working)
                 Text("Sertakan file yang masih baru (< ${s.newFileDays} hari)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             }

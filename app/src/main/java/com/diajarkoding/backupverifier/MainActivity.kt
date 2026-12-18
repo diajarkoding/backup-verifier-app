@@ -48,6 +48,7 @@ import com.diajarkoding.backupverifier.feature.log.LogScreen
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
 import com.diajarkoding.backupverifier.feature.results.FileDetailScreen
+import com.diajarkoding.backupverifier.feature.results.FolderScreen
 import com.diajarkoding.backupverifier.feature.results.ResultsScreen
 import com.diajarkoding.backupverifier.feature.results.UnsafeScreen
 import com.diajarkoding.backupverifier.feature.scan.ScanScreen
@@ -65,7 +66,7 @@ private val TOP = listOf(
 
 private val TITLES = mapOf(
     "results" to "Ringkasan", "manifest" to "Manifest", "trash" to "Sampah", "log" to "Riwayat",
-    "scan" to "Memindai storage", "settings" to "Pengaturan", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus",
+    "scan" to "Memindai storage", "settings" to "Pengaturan", "folder?dir={dir}" to "Pilih file", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus",
 )
 
 @AndroidEntryPoint
@@ -134,13 +135,16 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
     ) { pad ->
         val m = Modifier.padding(pad)
         NavHost(nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier) {
-            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, modifier = m) }
+            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, modifier = m) }
             composable("manifest") { ManifestScreen(m) }
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(m) }
             composable("scan") { ScanScreen(m) }
             composable("unsafe") { UnsafeScreen(onOpen = { nav.navigate("file/$it") }, modifier = m) }
             composable("file/{id}", arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType })) { FileDetailScreen(m) }
+            composable("folder?dir={dir}", arguments = listOf(androidx.navigation.navArgument("dir") { type = androidx.navigation.NavType.StringType; defaultValue = "" })) {
+                FolderScreen(onOpenFile = { nav.navigate("file/$it") }, onVerify = { nav.navigate("delete") }, modifier = m)
+            }
             composable("settings") { SettingsScreen(m) }
             composable("delete") { DeleteScreen(m) }
         }

@@ -111,6 +111,26 @@ abstract class ScanDao {
 
 @Dao
 interface ResultsDao {
+    /** Grup: 0 = siap dihapus (VERIFIED, lama), 1 = masih baru (VERIFIED), 2 = kemungkinan cocok (perlu tahap 3). */
+    @Query(
+        "SELECT id, relPath, size, lastModified, status, " +
+            "CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END AS grp " +
+            "FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') ORDER BY grp ASC, size DESC, id ASC",
+    )
+    fun folderFiles(folder: String, cutoff: Long): PagingSource<Int, FolderFileRow>
+
+    @Query(
+        "SELECT id, size, CASE WHEN lastModified >= :cutoff THEN 1 ELSE 0 END AS recent FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') " +
+            "AND (CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END) = :grp",
+    )
+    suspend fun folderGroupIds(folder: String, cutoff: Long, grp: Int): List<GroupIdRow>
+
+    @Query(
+        "SELECT CASE WHEN status = 'VERIFIED' AND lastModified < :cutoff THEN 0 WHEN status = 'VERIFIED' THEN 1 ELSE 2 END AS grp, " +
+            "COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE parentDir = :folder AND status IN ('VERIFIED','PROBABLE_MATCH') GROUP BY grp",
+    )
+    fun observeFolderGroups(folder: String, cutoff: Long): Flow<List<GroupTotalRow>>
+
     @Query("SELECT * FROM local_file WHERE id = :id")
     suspend fun fileById(id: Long): LocalFileEntity?
 

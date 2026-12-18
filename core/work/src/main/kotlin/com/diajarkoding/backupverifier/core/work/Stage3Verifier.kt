@@ -28,7 +28,10 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-data class Stage3Scope(val includeRecent: Boolean, val recentCutoff: Long, val folder: String? = null)
+data class Stage3Scope(val includeRecent: Boolean, val recentCutoff: Long, val folder: String? = null,
+    /** Bila tidak null: hanya id ini yang diverifikasi (pilihan eksplisit pengguna). Selalu irisan dengan filter status/umur. */
+    val ids: Set<Long>? = null,
+)
 data class Stage3Progress(val done: Int, val total: Long, val verified: Int)
 data class Stage3Result(
     val sessionId: String,
@@ -60,14 +63,15 @@ class Stage3Verifier(
         throttle?.start()
         try {
             dao.dropOtherSessions(sessionId)
-            val total = dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n
+            val total = scope.ids?.size?.toLong() ?: dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n
             val verified = AtomicInteger(); val mismatch = AtomicInteger(); val changed = AtomicInteger(); val unreadable = AtomicInteger(); val done = AtomicInteger()
             var after = 0L
             while (true) {
                 val batch = dao.stage3Batch(after, if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder, 200)
                 if (batch.isEmpty()) break
+                val work = if (scope.ids == null) batch else batch.filter { it.id in scope.ids }
                 coroutineScope {
-                    batch.map { c ->
+                    work.map { c ->
                         async(Dispatchers.IO) {
                             when (verifyOne(sessionId, c)) {
                                 FileStatus.VERIFIED -> verified.incrementAndGet()

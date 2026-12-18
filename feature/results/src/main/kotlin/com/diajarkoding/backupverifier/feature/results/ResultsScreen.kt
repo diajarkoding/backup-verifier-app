@@ -1,5 +1,6 @@
 package com.diajarkoding.backupverifier.feature.results
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,7 @@ internal fun Tone.toBv(): BvTone = when (this) {
 
 /** Ringkasan (dashboard). Tidak ada tombol hapus langsung: hapus selalu lewat verifikasi penuh. */
 @Composable
-fun ResultsScreen(onUnsafe: () -> Unit, onScan: () -> Unit, onVerify: () -> Unit, modifier: Modifier = Modifier, vm: ResultsViewModel = hiltViewModel()) {
+fun ResultsScreen(onUnsafe: () -> Unit, onFolder: (String) -> Unit, onScan: () -> Unit, onVerify: () -> Unit, modifier: Modifier = Modifier, vm: ResultsViewModel = hiltViewModel()) {
     val s by vm.summary.collectAsStateWithLifecycle()
     val folders = vm.folders.collectAsLazyPagingItems()
     LazyColumn(modifier, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -61,7 +62,7 @@ fun ResultsScreen(onUnsafe: () -> Unit, onScan: () -> Unit, onVerify: () -> Unit
         item(key = "unsafe-btn", contentType = "button") { OutlinedButton(onClick = onUnsafe, modifier = Modifier.fillMaxWidth()) { Text("Lihat yang belum aman / ekspor CSV") } }
         item(key = "folders-title", contentType = "title") { SectionTitle("Per folder (terbesar dulu)") }
         items(count = folders.itemCount, key = folders.itemKey { it.key }, contentType = folders.itemContentType { "folder" }) { i ->
-            folders[i]?.let { FolderItem(it) }
+            folders[i]?.let { FolderItem(it, onClick = { onFolder(it.key) }) }
         }
     }
 }
@@ -82,8 +83,8 @@ private fun DaysStepper(days: Int, onChange: (Int) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FolderItem(f: FolderUi) {
-    SectionCard {
+private fun FolderItem(f: FolderUi, onClick: () -> Unit) {
+    SectionCard(Modifier.clickable(onClick = onClick)) {
         Text(f.title, style = MaterialTheme.typography.titleSmall)
         Text(f.totalText, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Arti selalu ada di teks ("Siap", "Baru", "Kemungkinan", "Belum aman"); warna hanya penegas.
