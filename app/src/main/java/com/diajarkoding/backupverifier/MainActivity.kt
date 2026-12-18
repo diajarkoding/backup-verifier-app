@@ -145,7 +145,14 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         },
     ) { pad ->
         val m = Modifier.padding(pad)
-        NavHost(nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier) {
+        // Tanpa animasi dekoratif: fade 150 ms saja (UI_UX_PLAN §5, reduce motion).
+        NavHost(
+            nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier,
+            enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) },
+            exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
+            popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) },
+            popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
+        ) {
             composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { top("manifest") }, modifier = m) }
             composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
