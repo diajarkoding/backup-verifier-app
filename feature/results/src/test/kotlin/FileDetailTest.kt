@@ -27,6 +27,6 @@ class FileDetailTest {
     @Test fun verifiedPassesAllStages() {
         val u = fileDetailUi(file(FileStatus.VERIFIED, ByteArray(16), ByteArray(32)))
         assertEquals(listOf(StepState.DONE, StepState.DONE, StepState.DONE), u.steps.map { it.state })
-        assertEquals(71, u.hash!!.length) // 64 hex + 15 spasi
+        assertEquals(64 + 15, u.hash!!.length) // 32 byte = 64 hex, 16 grup, 15 spasi
     }
 }
