@@ -28,7 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.diajarkoding.backupverifier.ui.theme.BackupVerifierTheme
+import com.diajarkoding.backupverifier.core.designsystem.BackupVerifierTheme
 
 /** Layar Diagnostik F0 (khusus build personalDebug). */
 class DiagnosticsActivity : ComponentActivity() {

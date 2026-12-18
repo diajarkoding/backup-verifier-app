@@ -23,29 +23,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import com.diajarkoding.backupverifier.core.designsystem.Banner
+import com.diajarkoding.backupverifier.core.designsystem.BvTone
+import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
+import com.diajarkoding.backupverifier.core.designsystem.SectionCard
+import com.diajarkoding.backupverifier.core.designsystem.Spacing
+import com.diajarkoding.backupverifier.core.designsystem.StatusChip
+import com.diajarkoding.backupverifier.core.designsystem.tabular
 import com.diajarkoding.backupverifier.core.model.UnsafeReason
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
-fun UnsafeScreen(vm: UnsafeViewModel = hiltViewModel()) {
+fun UnsafeScreen(modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val items = vm.items.collectAsLazyPagingItems()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.export(uri) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Belum aman", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
+    Column(modifier) {
+        Banner("File di layar ini tidak bisa dihapus dari app. Backup ulang dulu, lalu buat manifest baru.", BvTone.Unsafe, Modifier.padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm))
         ReasonTabs(s.tabs, s.selected, vm::select)
         Button(
             onClick = { create.launch("belum-aman.csv") }, enabled = !s.exporting && s.tabs.any { it.count > 0 },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
         ) { Text(if (s.exporting) "Mengekspor…" else "Ekspor semua alasan ke CSV") }
-        s.message?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp)) }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Spacing.screenPadding)) }
+        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             items(count = items.itemCount, key = items.itemKey { it.id }, contentType = items.itemContentType { "unsafe" }) { i ->
                 items[i]?.let {
-                    Column {
+                    SectionCard {
                         Text(it.path, style = MaterialTheme.typography.bodyMedium)
-                        Text(it.detail, style = MaterialTheme.typography.bodySmall)
-                        it.flag?.let { f -> Text(f, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
+                        Text(it.detail, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        it.flag?.let { f -> StatusChip(f, BvTone.Fresh) }
                     }
                 }
             }

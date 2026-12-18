@@ -12,35 +12,60 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
-import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
+import com.diajarkoding.backupverifier.core.designsystem.Banner
+import com.diajarkoding.backupverifier.core.designsystem.BackupVerifierTheme
+import com.diajarkoding.backupverifier.core.designsystem.BvTone
+import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
+import com.diajarkoding.backupverifier.core.designsystem.SectionCard
+import com.diajarkoding.backupverifier.core.designsystem.Spacing
 import com.diajarkoding.backupverifier.feature.delete.DeleteScreen
 import com.diajarkoding.backupverifier.feature.log.LogScreen
+import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
+import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
 import com.diajarkoding.backupverifier.feature.results.ResultsScreen
-import com.diajarkoding.backupverifier.feature.trash.TrashScreen
 import com.diajarkoding.backupverifier.feature.results.UnsafeScreen
 import com.diajarkoding.backupverifier.feature.scan.ScanScreen
-import com.diajarkoding.backupverifier.ui.theme.BackupVerifierTheme
+import com.diajarkoding.backupverifier.feature.trash.TrashScreen
 import dagger.hilt.android.AndroidEntryPoint
+
+private data class Dest(val route: String, val label: String, val glyph: String)
+
+private val TOP = listOf(
+    Dest("results", "Ringkasan", "◧"),
+    Dest("manifest", "Manifest", "▤"),
+    Dest("trash", "Sampah", "⌫"),
+    Dest("log", "Riwayat", "≡"),
+)
+
+private val TITLES = mapOf(
+    "results" to "Ringkasan", "manifest" to "Manifest", "trash" to "Sampah", "log" to "Riwayat",
+    "scan" to "Memindai storage", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus",
+)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -49,21 +74,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handle(intent)
         setContent {
-            BackupVerifierTheme {
-                val nav = rememberNavController()
-                Scaffold(Modifier.fillMaxSize()) { pad ->
-                    NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
-                        composable("home") { HomeScreen(onManifest = { nav.navigate("manifest") }, onScan = { nav.navigate("scan") }, onResults = { nav.navigate("results") }, onDelete = { nav.navigate("delete") }, onTrash = { nav.navigate("trash") }, onLog = { nav.navigate("log") }) }
-                        composable("manifest") { ManifestScreen() }
-                        composable("scan") { ScanScreen() }
-                        composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }) }
-                        composable("unsafe") { UnsafeScreen() }
-                        composable("delete") { DeleteScreen() }
-                        composable("trash") { TrashScreen() }
-                        composable("log") { LogScreen() }
-                    }
-                }
-            }
+            BackupVerifierTheme { AppRoot() }
         }
     }
 
@@ -82,37 +93,79 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(onManifest: () -> Unit, onScan: () -> Unit, onResults: () -> Unit, onDelete: () -> Unit, onTrash: () -> Unit, onLog: () -> Unit, vm: HomeViewModel = hiltViewModel()) {
-    val s by vm.state.collectAsStateWithLifecycle()
+private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
+    val h by home.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) { home.refresh(); onPauseOrDispose { } }
+    if (!h.permissionOk) {
+        Scaffold(Modifier.fillMaxSize()) { pad -> Onboarding(h.permissionText, Modifier.padding(pad), home::refresh) }
+        return
+    }
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val isTop = TOP.any { it.route == route }
+    fun top(r: String) = nav.navigate(r) {
+        popUpTo("results") { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    Scaffold(
+        Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(TITLES[route] ?: "Backup Verifier") },
+                navigationIcon = { if (!isTop && route != null) TextButton(onClick = { nav.popBackStack() }) { Text("‹ Kembali") } },
+            )
+        },
+        bottomBar = {
+            if (isTop) NavigationBar {
+                TOP.forEach { d ->
+                    NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Text(d.glyph, style = MaterialTheme.typography.titleMedium) }, label = { Text(d.label) })
+                }
+            }
+        },
+    ) { pad ->
+        val m = Modifier.padding(pad)
+        NavHost(nav, startDestination = if (h.hasManifest) "results" else "manifest", modifier = Modifier) {
+            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, modifier = m) }
+            composable("manifest") { ManifestScreen(m) }
+            composable("trash") { TrashScreen(m) }
+            composable("log") { LogScreen(m) }
+            composable("scan") { ScanScreen(m) }
+            composable("unsafe") { UnsafeScreen(m) }
+            composable("delete") { DeleteScreen(m) }
+        }
+    }
+}
+
+/** Gate izin storage (mockup 01). Layar ini tidak bisa dilewati sebelum izin diberikan. */
+@Composable
+private fun Onboarding(permissionText: String, modifier: Modifier, onChanged: () -> Unit) {
     val ctx = LocalContext.current
-    LifecycleResumeEffect(Unit) { vm.refresh(); onPauseOrDispose { } }
-    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.refresh() }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Backup Verifier", style = MaterialTheme.typography.headlineMedium)
-        Text("1. Izin storage", style = MaterialTheme.typography.titleMedium)
-        Text(s.permissionText, color = if (s.permissionOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-        if (!s.permissionOk) {
-            OutlinedButton(onClick = {
+    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onChanged() }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        Text("Hapus file HP dengan bukti, bukan tebakan", style = MaterialTheme.typography.headlineMedium)
+        Text("Backup Verifier membandingkan file di HP dengan manifest backup dari laptop. Semua berjalan offline; tidak ada data yang dikirim ke mana pun.", style = MaterialTheme.typography.bodyLarge)
+        SectionCard {
+            Text("1. Izinkan akses file", style = MaterialTheme.typography.titleMedium)
+            Text("Dibutuhkan untuk membaca isi file saat verifikasi. Folder Android/ dan folder berawalan titik tidak pernah disentuh.", style = MaterialTheme.typography.bodyMedium)
+        }
+        SectionCard {
+            Text("2. Impor manifest dari laptop", style = MaterialTheme.typography.titleMedium)
+            Text("Setelah izin diberikan, impor manifest.bvm lalu pindai storage.", style = MaterialTheme.typography.bodyMedium)
+        }
+        Banner(permissionText, BvTone.Fresh, title = "Izin belum lengkap")
+        Button(
+            onClick = {
                 if (Build.VERSION.SDK_INT >= 30) {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                 } else {
                     perms.launch(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE))
                 }
-            }) { Text("Beri izin") }
-        }
-        Text("2. Manifest", style = MaterialTheme.typography.titleMedium)
-        Text(s.manifestText)
-        Button(onClick = onManifest) { Text("Kelola manifest") }
-        Text("3. Pindai", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onScan, enabled = s.permissionOk) { Text("Buka pemindaian") }
-        Text("4. Hasil", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onResults) { Text("Lihat hasil") }
-        Text("5. Verifikasi & hapus", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onDelete) { Text("Verifikasi & hapus") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onTrash) { Text("Sampah") }
-            OutlinedButton(onClick = onLog) { Text("Riwayat") }
-        }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Izinkan akses") }
     }
 }

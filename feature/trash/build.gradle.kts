@@ -29,6 +29,7 @@ composeCompiler {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:designsystem"))
     implementation(project(":core:data"))
     implementation(libs.androidx.paging.compose)
     implementation(platform(libs.androidx.compose.bom))
