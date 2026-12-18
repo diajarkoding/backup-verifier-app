@@ -71,6 +71,14 @@ data class DeleteUi(
     val resultText: String? = null,
     /** Teks pilihan eksplisit dari daftar folder; null = tanpa pilihan (semua kandidat). */
     val selectionText: String? = null,
+    // Progres tahap 3 (mockup 10)
+    val vDone: Int = 0, val vTotal: Long = 0, val vVerified: Int = 0, val vMismatch: Int = 0, val vChanged: Int = 0,
+    val vBytesText: String = "0 B", val vTotalBytesText: String = "0 B", val vFraction: Float? = null,
+    /** Diisi saat penghapusan selesai; UI menavigasi ke layar Hasil lalu memanggil [consumeResult]. */
+    val resultBatch: String? = null,
+    val recentCount: Long = 0,
+    /** Boleh membuka sheet permanen (belum perlu HAPUS diketik). */
+    val canDeletePermanentStep: Boolean = false,
 )
 
 private data class Local(
@@ -78,6 +86,7 @@ private data class Local(
     val permanent: Boolean = false, val typed: String = "", val scope: CountBytes = CountBytes(0, 0), val progress: String? = null,
     val verifySummary: String? = null, val result: String? = null, val manifestText: String = "", val block: String? = null,
     val thumbs: List<Thumb> = emptyList(),
+    val vp: com.diajarkoding.backupverifier.core.work.Stage3Progress? = null, val resultBatch: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -113,6 +122,11 @@ class DeleteViewModel @Inject constructor(
             canVerify = blocked == null && l.scope.n > 0 && l.phase in setOf(Phase.IDLE, Phase.VERIFIED, Phase.DONE),
             canDelete = blocked == null && ready && selected.n > 0 && (!l.permanent || PermanentConfirmation.parse(l.typed) != null),
             permanent = l.permanent, typed = l.typed, thumbs = l.thumbs.toImmutableList(), resultText = l.result,
+            vDone = l.vp?.done ?: 0, vTotal = l.vp?.total ?: 0, vVerified = l.vp?.verified ?: 0, vMismatch = l.vp?.mismatch ?: 0, vChanged = l.vp?.changed ?: 0,
+            vBytesText = Format.bytes(l.vp?.bytesDone ?: 0), vTotalBytesText = Format.bytes(l.scope.bytes),
+            vFraction = l.vp?.let { if (it.total > 0) (it.done.toFloat() / it.total).coerceIn(0f, 1f) else null },
+            resultBatch = l.resultBatch, recentCount = r.n,
+            canDeletePermanentStep = blocked == null && ready && selected.n > 0,
             selectionText = if (sel.isEmpty) null else "${Format.count(sel.count.toLong())} file pilihan dari ${sel.folder.ifEmpty { "(root penyimpanan)" }} · ${Format.bytes(sel.bytes)}",
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DeleteUi())
@@ -139,6 +153,9 @@ class DeleteViewModel @Inject constructor(
         }
     }
 
+    /** Dipanggil setelah UI membuka layar Hasil. */
+    fun consumeResult() { local.update { it.copy(resultBatch = null, phase = Phase.IDLE, session = null, vp = null, verifySummary = null, thumbs = emptyList()) } }
+
     fun clearSelection() { selection.clear(); refresh() }
 
     fun setIncludeRecent(v: Boolean) { local.update { it.copy(includeRecent = v) }; refresh() }
@@ -154,11 +171,11 @@ class DeleteViewModel @Inject constructor(
             val sel = selection.state.value
             // Dengan pilihan eksplisit: file baru yang dipilih ikut; tanpa pilihan: ikuti sakelar.
             val includeRecent = if (sel.isEmpty) local.value.includeRecent else sel.hasRecent
-            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, includeRecent = includeRecent, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList()) }
+            local.update { it.copy(phase = Phase.VERIFYING, session = null, cutoff = cutoff, includeRecent = includeRecent, progress = "Memulai…", verifySummary = null, result = null, thumbs = emptyList(), vp = null, resultBatch = null) }
             try {
                 val ids = if (sel.isEmpty) null else sel.files.keys
                 val res = Stage3Verifier(dao, access, lock, ThrottleController(ctx)).run(session, Stage3Scope(includeRecent, cutoff, null, ids)) { p ->
-                    local.update { it.copy(progress = "Memverifikasi ${Format.count(p.done.toLong())} / ${Format.count(p.total)} (cocok: ${Format.count(p.verified.toLong())})") }
+                    local.update { it.copy(vp = p, progress = "Memverifikasi ${Format.count(p.done.toLong())} / ${Format.count(p.total)} (cocok: ${Format.count(p.verified.toLong())})") }
                 }
                 if (res.refused != null) { local.update { it.copy(phase = Phase.IDLE, progress = null, result = "Ditolak: ${res.refused}") }; return@launch }
                 local.update {
@@ -200,7 +217,7 @@ class DeleteViewModel @Inject constructor(
                 }
                 val msg = r.refused?.let { "Ditolak: $it" }
                     ?: "Selesai (${if (conf != null) "hapus permanen" else "dipindah ke sampah"}): ${r.ok} berhasil, ${r.skippedChanged} dilewati karena berubah, ${r.failed} gagal. Lihat Riwayat untuk rinciannya."
-                local.update { it.copy(phase = Phase.DONE, progress = null, result = msg, session = if (r.refused == null) null else it.session, typed = "") }
+                local.update { it.copy(phase = Phase.DONE, progress = null, result = msg, resultBatch = if (r.refused == null) r.batchId else null, session = if (r.refused == null) null else it.session, typed = "") }
                 if (r.refused == null) selection.clear()
             } finally { access.close(); refresh() }
         }

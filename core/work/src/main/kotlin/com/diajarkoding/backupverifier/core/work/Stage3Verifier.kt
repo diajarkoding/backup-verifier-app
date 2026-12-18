@@ -32,7 +32,7 @@ data class Stage3Scope(val includeRecent: Boolean, val recentCutoff: Long, val f
     /** Bila tidak null: hanya id ini yang diverifikasi (pilihan eksplisit pengguna). Selalu irisan dengan filter status/umur. */
     val ids: Set<Long>? = null,
 )
-data class Stage3Progress(val done: Int, val total: Long, val verified: Int)
+data class Stage3Progress(val done: Int, val total: Long, val verified: Int, val mismatch: Int = 0, val changed: Int = 0, val bytesDone: Long = 0)
 data class Stage3Result(
     val sessionId: String,
     val verified: Int = 0,
@@ -64,7 +64,7 @@ class Stage3Verifier(
         try {
             dao.dropOtherSessions(sessionId)
             val total = scope.ids?.size?.toLong() ?: dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n
-            val verified = AtomicInteger(); val mismatch = AtomicInteger(); val changed = AtomicInteger(); val unreadable = AtomicInteger(); val done = AtomicInteger()
+            val verified = AtomicInteger(); val mismatch = AtomicInteger(); val changed = AtomicInteger(); val unreadable = AtomicInteger(); val done = AtomicInteger(); val bytesDone = java.util.concurrent.atomic.AtomicLong()
             var after = 0L
             while (true) {
                 val batch = dao.stage3Batch(after, if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder, 200)
@@ -79,7 +79,7 @@ class Stage3Verifier(
                                 FileStatus.CHANGED_SINCE_HASH -> changed.incrementAndGet()
                                 else -> unreadable.incrementAndGet()
                             }
-                            onProgress(Stage3Progress(done.incrementAndGet(), total, verified.get()))
+                            onProgress(Stage3Progress(done.incrementAndGet(), total, verified.get(), mismatch.get(), changed.get(), bytesDone.addAndGet(c.size)))
                         }
                     }.awaitAll()
                 }

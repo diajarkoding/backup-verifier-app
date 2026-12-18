@@ -49,6 +49,7 @@ import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
 import com.diajarkoding.backupverifier.core.designsystem.SectionCard
 import com.diajarkoding.backupverifier.core.designsystem.Spacing
 import com.diajarkoding.backupverifier.feature.delete.DeleteScreen
+import com.diajarkoding.backupverifier.feature.delete.ResultScreen
 import com.diajarkoding.backupverifier.feature.log.LogScreen
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
@@ -71,7 +72,7 @@ private val TOP = listOf(
 
 private val TITLES = mapOf(
     "results" to "Ringkasan", "manifest" to "Manifest", "trash" to "Sampah", "log" to "Riwayat",
-    "scan" to "Memindai storage", "settings" to "Pengaturan", "folder?dir={dir}" to "Pilih file", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus",
+    "scan" to "Memindai storage", "settings" to "Pengaturan", "folder?dir={dir}" to "Pilih file", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus", "result/{batch}" to "Hasil penghapusan",
 )
 
 @AndroidEntryPoint
@@ -155,7 +156,10 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
                 FolderScreen(onOpenFile = { nav.navigate("file/$it") }, onVerify = { nav.navigate("delete") }, modifier = m)
             }
             composable("settings") { SettingsScreen(m) }
-            composable("delete") { DeleteScreen(m) }
+            composable("delete") { DeleteScreen(onResult = { b -> nav.navigate("result/$b") { popUpTo("delete") { inclusive = true } } }, modifier = m) }
+            composable("result/{batch}", arguments = listOf(androidx.navigation.navArgument("batch") { type = androidx.navigation.NavType.StringType })) {
+                ResultScreen(onHome = { top("results") }, onTrash = { top("trash") }, onHistory = { top("log") }, modifier = m)
+            }
         }
     }
 }

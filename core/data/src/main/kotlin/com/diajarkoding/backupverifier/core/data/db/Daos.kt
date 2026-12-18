@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.diajarkoding.backupverifier.core.model.DeleteMethod
 import com.diajarkoding.backupverifier.core.model.DeleteOutcome
 import com.diajarkoding.backupverifier.core.model.DirState
 import com.diajarkoding.backupverifier.core.model.FileStatus
@@ -178,6 +179,20 @@ interface ResultsDao {
 
 @Dao
 interface DeleteDao {
+    /** Ringkasan satu batch hapus per outcome (layar Hasil). */
+    @Query("SELECT outcome, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM deletion_log WHERE batchId = :batchId AND method <> 'RESTORE' GROUP BY outcome")
+    suspend fun batchSummary(batchId: String): List<OutcomeAgg>
+
+    @Query("SELECT method FROM deletion_log WHERE batchId = :batchId AND method <> 'RESTORE' LIMIT 1")
+    suspend fun batchMethod(batchId: String): DeleteMethod?
+
+    /** Isi batch yang masih ada di sampah (untuk URUNGKAN). */
+    @Query(
+        "SELECT * FROM deletion_log t WHERE t.batchId = :batchId AND t.method = 'TRASH' AND t.outcome = 'OK' AND t.trashPath IS NOT NULL AND NOT EXISTS (" +
+            "SELECT 1 FROM deletion_log r WHERE r.trashPath = t.trashPath AND r.method IN ('RESTORE','DELETE_PERMANENT') AND r.outcome = 'OK' AND r.id > t.id) ORDER BY t.id ASC",
+    )
+    suspend fun batchTrashRows(batchId: String): List<DeletionLogEntity>
+
     // ---- deletion_log
     @Insert suspend fun insertLog(e: DeletionLogEntity): Long
 
