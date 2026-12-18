@@ -1,4 +1,5 @@
 import com.diajarkoding.backupverifier.feature.delete.Local
+import com.diajarkoding.backupverifier.core.designsystem.UiText
 import com.diajarkoding.backupverifier.feature.delete.Phase
 import com.diajarkoding.backupverifier.feature.delete.invalidatedBySelectionChange
 import com.diajarkoding.backupverifier.feature.delete.verifyIncludeRecent
@@ -32,7 +33,7 @@ class DeleteSessionRulesTest {
 
     // Temuan 3: pilihan berubah setelah verifikasi → sesi dibuang.
     @Test fun pilihan_berubah_saat_VERIFIED_membuang_sesi() {
-        val l = Local(phase = Phase.VERIFIED, session = "s1", sessionIncludeRecent = true, verifySummary = "x").invalidatedBySelectionChange()
+        val l = Local(phase = Phase.VERIFIED, session = "s1", sessionIncludeRecent = true, verifySummary = UiText.Plain("x")).invalidatedBySelectionChange()
         assertEquals(Phase.IDLE, l.phase)
         assertNull(l.session)
         assertNull(l.verifySummary)

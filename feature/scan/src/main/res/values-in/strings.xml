@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_state_never">Belum pernah dipindai</string>
+    <string name="scan_state_running">Memindai…</string>
+    <string name="scan_state_done">Selesai</string>
+    <string name="scan_state_paused">Dijeda (bisa dilanjutkan)</string>
+    <string name="scan_state_failed">Gagal</string>
+    <string name="scan_eta_lt1">kurang dari 1 menit lagi</string>
+    <string name="scan_dirs">Folder %1$s / %2$s</string>
+    <string name="scan_seen">dari %1$s terlihat</string>
+    <string name="scan_speed">%1$s file/dtk</string>
+    <string name="scan_speed_sub">%1$s dibaca</string>
+    <string name="scan_row">%1$s · %2$s</string>
+    <string name="scan_err_title">Pemindaian tidak bisa dimulai</string>
+    <string name="scan_err_legacy">Mode storage legacy tidak aktif di perangkat ini (isExternalStorageLegacy=false). Pemindaian dihentikan; cadangan via SAF belum tersedia di MVP.</string>
+    <string name="scan_err_permission">Izin akses storage belum diberikan.</string>
+    <string name="scan_err_manifest">Belum ada manifest. Impor manifest dulu.</string>
+    <string name="scan_err_busy">Tidak bisa memindai: %1$s sedang berjalan.</string>
+    <string name="scan_op_scan">pemindaian</string>
+    <string name="scan_op_verify">verifikasi penuh</string>
+    <string name="scan_op_delete">hapus/pulihkan/kosongkan sampah</string>
+    <string name="scan_op_other">operasi lain</string>
+    <string name="scan_pause_banner">Dijeda otomatis: %1$s. Akan dilanjutkan bila kondisi membaik.</string>
+    <string name="scan_pause_hot">Perangkat terlalu panas (%1$s)</string>
+    <string name="scan_pause_battery_low">Baterai di bawah 15%</string>
+    <string name="scan_pause_battery_hot">Suhu baterai %1$s°C (&gt;= 42°C)</string>
+    <string name="scan_thermal_none">-</string>
+    <string name="scan_thermal_normal">normal</string>
+    <string name="scan_thermal_light">ringan</string>
+    <string name="scan_thermal_moderate">sedang (dibatasi)</string>
+    <string name="scan_thermal_severe">berat (jeda)</string>
+    <string name="scan_thermal_critical">kritis (jeda)</string>
+    <string name="scan_thermal_emergency">darurat (jeda)</string>
+    <string name="scan_thermal_shutdown">mati total (jeda)</string>
+    <string name="scan_discovering">Menemukan folder…</string>
+    <string name="scan_counting">Menghitung folder…</string>
+    <string name="scan_progress_desc">Kemajuan pemindaian %1$d persen</string>
+    <string name="scan_tile_files">File diperiksa</string>
+    <string name="scan_tile_bytes">Data dibaca</string>
+    <string name="scan_tile_speed">Kecepatan</string>
+    <string name="scan_tile_thermal">Termal</string>
+    <string name="scan_safe_close">Aman ditutup: pemindaian berjalan di latar belakang dan bisa dilanjutkan.</string>
+    <string name="scan_pause">Jeda</string>
+    <string name="scan_start">Mulai / lanjutkan</string>
+    <string name="scan_partial">Hasil sementara</string>
+    <plurals name="scan_eta_min">
+        <item quantity="other">sekitar %1$d menit lagi</item>
+    </plurals>
+</resources>

@@ -34,35 +34,35 @@ class ThrottleController(private val ctx: Context) {
         executor.shutdown()
     }
 
-    val thermalLabel: String
+    val thermalLevel: ThermalLevel
         get() = when (thermal) {
-            PowerManager.THERMAL_STATUS_NONE -> "normal"
-            PowerManager.THERMAL_STATUS_LIGHT -> "ringan"
-            PowerManager.THERMAL_STATUS_MODERATE -> "sedang (dibatasi)"
-            PowerManager.THERMAL_STATUS_SEVERE -> "berat (jeda)"
-            PowerManager.THERMAL_STATUS_CRITICAL -> "kritis (jeda)"
-            PowerManager.THERMAL_STATUS_EMERGENCY -> "darurat (jeda)"
-            else -> "mati total (jeda)"
+            PowerManager.THERMAL_STATUS_NONE -> ThermalLevel.NORMAL
+            PowerManager.THERMAL_STATUS_LIGHT -> ThermalLevel.LIGHT
+            PowerManager.THERMAL_STATUS_MODERATE -> ThermalLevel.MODERATE
+            PowerManager.THERMAL_STATUS_SEVERE -> ThermalLevel.SEVERE
+            PowerManager.THERMAL_STATUS_CRITICAL -> ThermalLevel.CRITICAL
+            PowerManager.THERMAL_STATUS_EMERGENCY -> ThermalLevel.EMERGENCY
+            else -> ThermalLevel.SHUTDOWN
         }
 
     private val moderate get() = thermal == PowerManager.THERMAL_STATUS_MODERATE
 
     /** Alasan jeda, atau null bila boleh jalan. */
-    fun pauseReason(): String? {
-        if (thermal >= PowerManager.THERMAL_STATUS_SEVERE) return "Perangkat terlalu panas ($thermalLabel)"
+    fun pauseReason(): PauseReason? {
+        if (thermal >= PowerManager.THERMAL_STATUS_SEVERE) return PauseReason.Hot(thermalLevel)
         val b: Intent? = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         if (b != null) {
             val level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
             val tempC = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0
-            if (level >= 0 && level * 100 / scale < 15) return "Baterai di bawah 15%"
-            if (tempC >= 42.0) return "Suhu baterai ${tempC}°C (>= 42°C)"
+            if (level >= 0 && level * 100 / scale < 15) return PauseReason.BatteryLow
+            if (tempC >= 42.0) return PauseReason.BatteryHot(tempC)
         }
         return null
     }
 
     /** Tunggu sampai boleh jalan; [onPause] dipanggil tiap detik selama jeda. */
-    suspend fun gate(onPause: (String?) -> Unit) {
+    suspend fun gate(onPause: (PauseReason?) -> Unit) {
         var paused = false
         while (true) {
             val r = pauseReason() ?: break

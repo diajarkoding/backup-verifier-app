@@ -41,6 +41,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.designsystem.Banner
 import com.diajarkoding.backupverifier.core.designsystem.BackupVerifierTheme
 import com.diajarkoding.backupverifier.core.designsystem.BvIcons
@@ -62,18 +65,19 @@ import com.diajarkoding.backupverifier.feature.scan.ScanScreen
 import com.diajarkoding.backupverifier.feature.trash.TrashScreen
 import dagger.hilt.android.AndroidEntryPoint
 
-private data class Dest(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class Dest(val route: String, @androidx.annotation.StringRes val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val TOP = listOf(
-    Dest("results", "Ringkasan", BvIcons.Dashboard),
-    Dest("manifest", "Manifest", BvIcons.Manifest),
-    Dest("trash", "Sampah", BvIcons.Trash),
-    Dest("log", "Riwayat", BvIcons.History),
+    Dest("results", R.string.nav_results, BvIcons.Dashboard),
+    Dest("manifest", R.string.nav_manifest, BvIcons.Manifest),
+    Dest("trash", R.string.nav_trash, BvIcons.Trash),
+    Dest("log", R.string.nav_log, BvIcons.History),
 )
 
 private val TITLES = mapOf(
-    "results" to "Ringkasan", "manifest" to "Manifest", "trash" to "Sampah", "log" to "Riwayat",
-    "scan" to "Memindai storage", "settings" to "Pengaturan", "logdetail/{batch}/{method}" to "Isi batch", "folder?dir={dir}" to "Pilih file", "file/{id}" to "Detail file", "unsafe" to "Belum aman", "delete" to "Verifikasi & hapus", "result/{batch}" to "Hasil penghapusan",
+    "results" to R.string.nav_results, "manifest" to R.string.nav_manifest, "trash" to R.string.nav_trash, "log" to R.string.nav_log,
+    "scan" to R.string.title_scan, "settings" to Ds.string.bv_settings, "logdetail/{batch}/{method}" to R.string.title_batch, "folder?dir={dir}" to R.string.title_pick_files,
+    "file/{id}" to R.string.title_file_detail, "unsafe" to R.string.title_unsafe, "delete" to R.string.title_delete, "result/{batch}" to R.string.title_result,
 )
 
 @AndroidEntryPoint
@@ -117,7 +121,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         return
     }
     if (!h.permissionOk) {
-        Scaffold(Modifier.fillMaxSize()) { pad -> Onboarding(h.permissionText, Modifier.padding(pad), home::refresh) }
+        Scaffold(Modifier.fillMaxSize()) { pad -> Onboarding(Modifier.padding(pad), home::refresh) }
         return
     }
     val nav = rememberNavController()
@@ -138,9 +142,9 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
         Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(TITLES[route] ?: "Backup Verifier") },
-                actions = { if (route == "results") IconButton(onClick = { nav.navigate("settings") }) { Icon(BvIcons.Settings, contentDescription = "Pengaturan") } },
-                navigationIcon = { if (!isTop && route != null) IconButton(onClick = { nav.popBackStack() }) { Icon(BvIcons.Back, contentDescription = "Kembali") } },
+                title = { Text(stringResource(TITLES[route] ?: R.string.app_name)) },
+                actions = { if (route == "results") IconButton(onClick = { nav.navigate("settings") }) { Icon(BvIcons.Settings, contentDescription = stringResource(Ds.string.bv_settings)) } },
+                navigationIcon = { if (!isTop && route != null) IconButton(onClick = { nav.popBackStack() }) { Icon(BvIcons.Back, contentDescription = stringResource(Ds.string.bv_back)) } },
             )
         },
         bottomBar = {
@@ -152,7 +156,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
                 ) {
                     NavigationBar {
                         TOP.forEach { d ->
-                            NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Icon(d.icon, contentDescription = null) }, label = { Text(d.label, maxLines = 1) })
+                            NavigationBarItem(selected = route == d.route, onClick = { top(d.route) }, icon = { Icon(d.icon, contentDescription = null) }, label = { Text(stringResource(d.label), maxLines = 1) })
                         }
                     }
                 }
@@ -190,21 +194,21 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
 
 /** Gate izin storage (mockup 01). Layar ini tidak bisa dilewati sebelum izin diberikan. */
 @Composable
-private fun Onboarding(permissionText: String, modifier: Modifier, onChanged: () -> Unit) {
+private fun Onboarding(modifier: Modifier, onChanged: () -> Unit) {
     val ctx = LocalContext.current
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onChanged() }
     Column(modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        Text("Hapus file HP dengan bukti, bukan tebakan", style = MaterialTheme.typography.headlineMedium)
-        Text("Backup Verifier membandingkan file di HP dengan manifest backup dari laptop. Semua berjalan offline; tidak ada data yang dikirim ke mana pun.", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.onb_headline), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.onb_intro), style = MaterialTheme.typography.bodyLarge)
         SectionCard {
-            Text("1. Izinkan akses file", style = MaterialTheme.typography.titleMedium)
-            Text("Dibutuhkan untuk membaca isi file saat verifikasi. Folder Android/ dan folder berawalan titik tidak pernah disentuh.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.onb_step1_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.onb_step1_body), style = MaterialTheme.typography.bodyMedium)
         }
         SectionCard {
-            Text("2. Impor manifest dari laptop", style = MaterialTheme.typography.titleMedium)
-            Text("Setelah izin diberikan, impor manifest.bvm lalu pindai storage.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.onb_step2_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.onb_step2_body), style = MaterialTheme.typography.bodyMedium)
         }
-        Banner(permissionText, BvTone.Fresh, title = "Izin belum lengkap")
+        Banner(stringResource(R.string.onb_permission_missing), BvTone.Fresh, title = stringResource(R.string.onb_permission_incomplete))
         Button(
             onClick = {
                 if (Build.VERSION.SDK_INT >= 30) {
@@ -214,7 +218,7 @@ private fun Onboarding(permissionText: String, modifier: Modifier, onChanged: ()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Izinkan akses") }
+        ) { Text(stringResource(R.string.onb_allow)) }
     }
 }
 
@@ -225,14 +229,14 @@ private fun LegacyBlocked(modifier: Modifier) {
     val info = "SDK ${Build.VERSION.SDK_INT} · ${Build.MANUFACTURER} ${Build.MODEL} · isExternalStorageLegacy=${if (Build.VERSION.SDK_INT == 29) android.os.Environment.isExternalStorageLegacy() else "n/a"}"
     Column(modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         Icon(BvIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(64.dp))
-        Text("Mode storage lama tidak aktif", style = MaterialTheme.typography.headlineMedium)
-        Text("Perangkat ini tidak mengizinkan akses penuh ke storage di Android 10, jadi pemindaian dan penghapusan dihentikan demi keamanan. Data Anda tidak diubah.", style = MaterialTheme.typography.bodyLarge)
-        SectionCard { Text("Info diagnostik", style = MaterialTheme.typography.titleSmall); Text(info, style = MaterialTheme.typography.bodySmall) }
-        Banner("Dukungan lewat pemilih folder (SAF) direncanakan di versi berikutnya.", BvTone.Pending)
+        Text(stringResource(R.string.legacy_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.legacy_body), style = MaterialTheme.typography.bodyLarge)
+        SectionCard { Text(stringResource(R.string.legacy_diag), style = MaterialTheme.typography.titleSmall); Text(info, style = MaterialTheme.typography.bodySmall) }
+        Banner(stringResource(R.string.legacy_saf), BvTone.Pending)
         Button(onClick = {
             val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnostik", info))
-        }, modifier = Modifier.fillMaxWidth()) { Text("Salin info diagnostik") }
-        TextButton(onClick = { (ctx as? android.app.Activity)?.finish() }, modifier = Modifier.fillMaxWidth()) { Text("Tutup app") }
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnostic", info))
+        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.legacy_copy)) }
+        TextButton(onClick = { (ctx as? android.app.Activity)?.finish() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.legacy_close)) }
     }
 }

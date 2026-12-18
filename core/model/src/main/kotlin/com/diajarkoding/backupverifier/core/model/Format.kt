@@ -4,7 +4,8 @@ import java.util.Locale
 
 /** Format angka untuk UI. Dipanggil dari mapper/ViewModel, bukan dari composable. Satuan desimal: 1 MB = 10^6 byte. */
 object Format {
-    private val ID = Locale.forLanguageTag("id-ID")
+    /** Mengikuti locale perangkat (id: "5,0 MB", en: "5.0 MB"). Dibaca tiap panggilan agar ikut perubahan bahasa. */
+    private val ID: Locale get() = Locale.getDefault()
 
     fun bytes(b: Long): String = when {
         b >= 1_000_000_000L -> String.format(ID, "%.2f GB", b / 1e9)
@@ -15,5 +16,6 @@ object Format {
 
     fun count(n: Long): String = String.format(ID, "%,d", n)
     fun speed(mbps: Double): String = String.format(ID, "%.1f MB/s", mbps)
-    fun fileRate(perSec: Double): String = String.format(ID, "%,.0f file/dtk", perSec)
+    /** Angka saja; satuan ("file/dtk", "files/s") ada di resource modul pemakai. */
+    fun rate(perSec: Double): String = String.format(ID, "%,.0f", perSec)
 }

@@ -112,7 +112,7 @@ class ScanEngine(
             // Rata-rata bergerak eksponensial: file dihitung per potongan, jadi laju mentah bergerigi.
             fps = if (ticks == 0) (f - lastFiles) / dt else 0.6 * fps + 0.4 * ((f - lastFiles) / dt)
             lastBytes = b; lastFiles = f; lastT = t
-            status.update { it.copy(filesSeen = f, bytesRead = b, mbps = mbps, filesPerSec = fps, thermal = throttle.thermalLabel) }
+            status.update { it.copy(filesSeen = f, bytesRead = b, mbps = mbps, filesPerSec = fps, thermal = throttle.thermalLevel) }
             // simpan progres tiap ~2 dtk agar tetap benar setelah proses mati
             if (++ticks % 8 == 0) dao.updateSession(sessionId, ScanSessionState.RUNNING, filesSeen.get(), b)
         }

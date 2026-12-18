@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manifest_info_imported">Manifest \'%1$s\' imported. Old scan results were cleared.</string>
+    <string name="manifest_rejected_generic">Manifest rejected.</string>
+    <string name="manifest_import_error">Import failed: %1$s</string>
+    <string name="manifest_age_warn">%1$s - old, you should create a new manifest</string>
+    <string name="manifest_age_block">%1$s - TOO OLD: deletion is blocked</string>
+    <string name="manifest_snack_action">Start scan</string>
+    <string name="manifest_importing">Checking manifest integrity…</string>
+    <string name="manifest_import_failed">Import failed</string>
+    <string name="manifest_none_title">No manifest yet</string>
+    <string name="manifest_none_body">Create manifest.bvm on your laptop from the backup folder, copy it to this phone, then import it here.</string>
+    <string name="manifest_chip_ok">Valid · good age</string>
+    <string name="manifest_chip_warn">Valid · getting old</string>
+    <string name="manifest_chip_block">Too old · deletion blocked</string>
+    <string name="manifest_kv_created">Created</string>
+    <string name="manifest_kv_age">Age</string>
+    <string name="manifest_kv_content">Contents</string>
+    <string name="manifest_kv_partial">Partial fingerprint</string>
+    <string name="manifest_banner_block">Manifest is older than 30 days: deletion is blocked. Import a new manifest from your laptop.</string>
+    <string name="manifest_banner_warn">Manifest is older than 7 days. Create a new manifest before deleting.</string>
+    <string name="manifest_howto">How to create a manifest</string>
+    <string name="manifest_step1">1. On your laptop, run bv_ref.py on the backup folder.</string>
+    <string name="manifest_step2">2. Copy manifest.bvm to this phone (cable / cloud).</string>
+    <string name="manifest_step3">3. Tap “Import manifest” and choose that file.</string>
+    <string name="manifest_import">Import manifest</string>
+    <string name="manifest_import_new">Import new manifest</string>
+    <string name="manifest_age_desc">Manifest age %1$d days of the 30-day limit</string>
+    <string name="manifest_mark_7">7 days: warning</string>
+    <string name="manifest_mark_30">30: blocked</string>
+    <string name="manifest_rejected_title">Manifest rejected</string>
+    <string name="manifest_rejected_detail">Technical detail: %1$s</string>
+    <string name="manifest_pick_other">Choose another file</string>
+    <string name="manifest_rule_size">Size ≤ 200 MB</string>
+    <string name="manifest_rule_header">Valid SQLite file</string>
+    <string name="manifest_rule_integrity">Database integrity (integrity_check)</string>
+    <string name="manifest_rule_objects">No foreign triggers/views/objects</string>
+    <string name="manifest_rule_structure">Required tables &amp; columns present</string>
+    <string name="manifest_rule_meta">Complete metadata</string>
+    <string name="manifest_rule_version">Reader version supported</string>
+    <string name="manifest_rule_algo">Hash algorithm sha256</string>
+    <string name="manifest_rule_entry_data">Hash length &amp; entry sizes correct</string>
+    <string name="manifest_rule_entry_count">Entry count matches</string>
+    <string name="manifest_rule_other">Other</string>
+    <string name="manifest_why_size">The file is larger than 200 MB.</string>
+    <string name="manifest_why_header">Not a valid SQLite manifest file.</string>
+    <string name="manifest_why_integrity">The manifest database is corrupt (integrity_check failed).</string>
+    <string name="manifest_why_objects">The manifest contains foreign triggers/views/objects; rejected for safety.</string>
+    <string name="manifest_why_structure">Required tables or columns are missing.</string>
+    <string name="manifest_why_meta">Metadata is incomplete or invalid.</string>
+    <string name="manifest_why_version">This manifest needs a newer app version. Update the app.</string>
+    <string name="manifest_why_algo">Unsupported hash algorithm (only sha256).</string>
+    <string name="manifest_why_entry_data">Some entries have a wrong hash or size.</string>
+    <string name="manifest_why_entry_count">Entry count does not match; the manifest is truncated or modified.</string>
+    <string name="manifest_why_other">The manifest cannot be used.</string>
+    <plurals name="manifest_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="manifest_entries">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+</resources>

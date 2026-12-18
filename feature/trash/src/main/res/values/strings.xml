@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_count">%1$s · %2$s in Trash</string>
+    <string name="trash_root">(storage root)</string>
+    <string name="trash_batch_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="trash_op_restore_batch">Restore batch</string>
+    <string name="trash_op_restore">Restore</string>
+    <string name="trash_op_restore_all">Restore all</string>
+    <string name="trash_op_empty">Empty Trash</string>
+    <string name="trash_refused">Refused: %1$s</string>
+    <string name="trash_report">%1$s: %2$d succeeded, %3$d failed (see History for the reasons).</string>
+    <string name="trash_failed">Failed: %1$s</string>
+    <string name="trash_entry_missing">Entry not found.</string>
+    <string name="trash_type_exact">Type HAPUS exactly to empty the Trash.</string>
+    <string name="trash_empty_title">Empty the Trash?</string>
+    <string name="trash_empty_body">%1$s. Files are deleted forever and cannot be restored.</string>
+    <string name="trash_type_label">Type HAPUS</string>
+    <string name="trash_empty_confirm">Empty permanently</string>
+    <string name="trash_location">Files are kept in /sdcard/.BackupVerifier-Sampah/ (hidden from the gallery). Emptied only manually; there is no automatic emptying.</string>
+    <string name="trash_is_empty">Trash is empty</string>
+    <string name="trash_restore_batch">Restore this batch</string>
+    <string name="trash_restore_all">Restore all</string>
+    <string name="trash_empty_all">Empty the whole Trash…</string>
+</resources>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manifest_info_imported">Manifest \'%1$s\' diimpor. Hasil scan lama dihapus.</string>
+    <string name="manifest_rejected_generic">Manifest ditolak.</string>
+    <string name="manifest_import_error">Gagal mengimpor: %1$s</string>
+    <string name="manifest_age_warn">%1$s - sudah lama, sebaiknya buat manifest baru</string>
+    <string name="manifest_age_block">%1$s - TERLALU LAMA: penghapusan diblokir</string>
+    <string name="manifest_snack_action">Mulai pindai</string>
+    <string name="manifest_importing">Memeriksa integritas manifest…</string>
+    <string name="manifest_import_failed">Impor gagal</string>
+    <string name="manifest_none_title">Belum ada manifest</string>
+    <string name="manifest_none_body">Buat manifest.bvm di laptop dari folder tujuan backup, salin ke HP, lalu impor di sini.</string>
+    <string name="manifest_chip_ok">Valid · umur baik</string>
+    <string name="manifest_chip_warn">Valid · sudah lama</string>
+    <string name="manifest_chip_block">Terlalu lama · hapus diblokir</string>
+    <string name="manifest_kv_created">Dibuat</string>
+    <string name="manifest_kv_age">Umur</string>
+    <string name="manifest_kv_content">Isi</string>
+    <string name="manifest_kv_partial">Sidik jari parsial</string>
+    <string name="manifest_banner_block">Manifest lebih dari 30 hari: penghapusan diblokir. Impor manifest baru dari laptop.</string>
+    <string name="manifest_banner_warn">Manifest lebih dari 7 hari. Sebaiknya buat manifest baru sebelum menghapus.</string>
+    <string name="manifest_howto">Cara membuat manifest</string>
+    <string name="manifest_step1">1. Di laptop, jalankan bv_ref.py pada folder backup.</string>
+    <string name="manifest_step2">2. Salin manifest.bvm ke HP (kabel / cloud).</string>
+    <string name="manifest_step3">3. Tekan “Impor manifest” lalu pilih file itu.</string>
+    <string name="manifest_import">Impor manifest</string>
+    <string name="manifest_import_new">Impor manifest baru</string>
+    <string name="manifest_age_desc">Umur manifest %1$d hari dari batas 30 hari</string>
+    <string name="manifest_mark_7">7 hari: peringatan</string>
+    <string name="manifest_mark_30">30: blokir</string>
+    <string name="manifest_rejected_title">Manifest ditolak</string>
+    <string name="manifest_rejected_detail">Detail teknis: %1$s</string>
+    <string name="manifest_pick_other">Pilih file lain</string>
+    <string name="manifest_rule_size">Ukuran ≤ 200 MB</string>
+    <string name="manifest_rule_header">Berkas SQLite yang valid</string>
+    <string name="manifest_rule_integrity">Integritas database (integrity_check)</string>
+    <string name="manifest_rule_objects">Tanpa trigger/view/objek asing</string>
+    <string name="manifest_rule_structure">Tabel &amp; kolom wajib lengkap</string>
+    <string name="manifest_rule_meta">Metadata lengkap</string>
+    <string name="manifest_rule_version">Versi pembaca didukung</string>
+    <string name="manifest_rule_algo">Algoritma hash sha256</string>
+    <string name="manifest_rule_entry_data">Panjang hash &amp; ukuran entri benar</string>
+    <string name="manifest_rule_entry_count">Jumlah entri sesuai</string>
+    <string name="manifest_rule_other">Lainnya</string>
+    <string name="manifest_why_size">File lebih besar dari 200 MB.</string>
+    <string name="manifest_why_header">Bukan file manifest SQLite yang valid.</string>
+    <string name="manifest_why_integrity">Database manifest rusak (integrity_check gagal).</string>
+    <string name="manifest_why_objects">Manifest berisi trigger/view/objek asing; ditolak demi keamanan.</string>
+    <string name="manifest_why_structure">Tabel atau kolom wajib tidak lengkap.</string>
+    <string name="manifest_why_meta">Metadata tidak lengkap atau tidak valid.</string>
+    <string name="manifest_why_version">Manifest ini butuh versi app yang lebih baru. Perbarui app.</string>
+    <string name="manifest_why_algo">Algoritma hash tidak didukung (hanya sha256).</string>
+    <string name="manifest_why_entry_data">Ada entri dengan hash atau ukuran yang salah.</string>
+    <string name="manifest_why_entry_count">Jumlah entri tidak sesuai; manifest terpotong atau diubah.</string>
+    <string name="manifest_why_other">Manifest tidak bisa dipakai.</string>
+    <plurals name="manifest_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="manifest_entries">
+        <item quantity="other">%1$s entri</item>
+    </plurals>
+</resources>

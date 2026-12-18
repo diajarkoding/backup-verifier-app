@@ -15,6 +15,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import com.diajarkoding.backupverifier.core.data.HistoryCsvExporter
 import com.diajarkoding.backupverifier.core.data.db.DeleteDao
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.core.designsystem.asUiText
+import com.diajarkoding.backupverifier.core.designsystem.uiFiles
+import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.model.DeleteMethod
 import com.diajarkoding.backupverifier.core.model.DeleteOutcome
 import com.diajarkoding.backupverifier.core.model.Format
@@ -35,12 +39,12 @@ import kotlinx.coroutines.withContext
 sealed interface LogRowUi {
     @Immutable data class Month(val title: String) : LogRowUi
     @Immutable data class Batch(
-        val key: String, val batchId: String, val methodName: String, val title: String, val subtitle: String,
-        val chip: String, val problem: Boolean, val bytesText: String, val monthKey: String,
+        val key: String, val batchId: String, val methodName: String, val title: UiText, val subtitle: UiText,
+        val chip: UiText, val problem: Boolean, val bytesText: String, val monthKey: String,
     ) : LogRowUi
 }
 
-enum class LogFilter(val label: String) { ALL("Semua"), TRASH("Sampah"), PERMANENT("Permanen"), FAILED("Gagal") }
+enum class LogFilter(@androidx.annotation.StringRes val labelRes: Int) { ALL(R.string.log_filter_all), TRASH(R.string.log_filter_trash), PERMANENT(R.string.log_filter_permanent), FAILED(R.string.log_filter_failed) }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -49,10 +53,8 @@ class LogViewModel @Inject constructor(
     dao: DeleteDao,
     private val exporter: HistoryCsvExporter,
 ) : ViewModel() {
-    private val fmt = SimpleDateFormat("d MMM yyyy HH:mm", Locale.forLanguageTag("id-ID"))
-    private val monthFmt = SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("id-ID"))
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message
     private val _filter = MutableStateFlow(LogFilter.ALL)
     val filter: StateFlow<LogFilter> = _filter
     fun setFilter(f: LogFilter) { _filter.value = f }
@@ -61,19 +63,22 @@ class LogViewModel @Inject constructor(
     val items: Flow<PagingData<LogRowUi>> = _filter.flatMapLatest { f ->
         Pager(PagingConfig(pageSize = 30, enablePlaceholders = false)) { dao.historyBatches(f.ordinal) }.flow
     }.map { p ->
+        // Format tanggal mengikuti locale saat ini (dibuat per halaman, bukan sekali di konstruktor).
+        val fmt = SimpleDateFormat("d MMM yyyy HH:mm", Locale.getDefault())
+        val monthFmt = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
         p.map<com.diajarkoding.backupverifier.core.data.db.HistoryBatchRow, LogRowUi> { r ->
-            val method = when (r.method) { DeleteMethod.TRASH -> "Ke Sampah"; DeleteMethod.DELETE_PERMANENT -> "Hapus permanen"; DeleteMethod.RESTORE -> "Pulihkan" }
+            val method = uiText(when (r.method) { DeleteMethod.TRASH -> R.string.log_method_trash; DeleteMethod.DELETE_PERMANENT -> R.string.log_method_permanent; DeleteMethod.RESTORE -> R.string.log_method_restore })
             val problem = r.failed + r.skipped > 0
             val chip = when {
-                r.pending > 0 -> "${r.pending} menunggu"
-                r.failed > 0 -> "${r.failed} gagal"
-                r.skipped > 0 -> "${r.skipped} dilewati"
-                else -> "OK"
+                r.pending > 0 -> uiText(R.string.log_chip_pending, r.pending)
+                r.failed > 0 -> uiText(R.string.log_chip_failed, r.failed)
+                r.skipped > 0 -> uiText(R.string.log_chip_skipped, r.skipped)
+                else -> uiText(R.string.log_chip_ok)
             }
             val date = Date(r.at)
             LogRowUi.Batch(
-                key = r.batchId + r.method.name, batchId = r.batchId, methodName = r.method.name, title = "${fmt.format(date)} · $method",
-                subtitle = "${r.samplePath.substringBeforeLast('/', "").substringAfter("/storage/emulated/0/").ifEmpty { "(root)" }} · ${Format.count(r.n)} file · ${r.batchId}",
+                key = r.batchId + r.method.name, batchId = r.batchId, methodName = r.method.name, title = uiText(R.string.log_batch_title, fmt.format(date), method),
+                subtitle = uiText(R.string.log_batch_subtitle, r.samplePath.substringBeforeLast('/', "").substringAfter("/storage/emulated/0/").takeIf { it.isNotEmpty() }?.asUiText() ?: uiText(R.string.log_root), uiFiles(r.n), r.batchId),
                 chip = chip, problem = problem || r.pending > 0, bytesText = Format.bytes(r.bytes), monthKey = monthFmt.format(date),
             )
         }
@@ -87,24 +92,24 @@ class LogViewModel @Inject constructor(
     fun export(uri: Uri) {
         viewModelScope.launch {
             _message.value = try {
-                val n = withContext(Dispatchers.IO) { (ctx.contentResolver.openOutputStream(uri, "wt") ?: error("tidak bisa membuka tujuan")).use { exporter.export(it) } }
-                "Diekspor: ${Format.count(n.toLong())} baris."
-            } catch (e: Exception) { "Ekspor gagal: ${e.message ?: e.javaClass.simpleName}" }
+                val n = withContext(Dispatchers.IO) { (ctx.contentResolver.openOutputStream(uri, "wt") ?: error(ctx.getString(R.string.log_cannot_open))).use { exporter.export(it) } }
+                uiText(R.string.log_exported, Format.count(n.toLong()))
+            } catch (e: Exception) { uiText(R.string.log_export_failed, e.message ?: e.javaClass.simpleName) }
         }
     }
 }
 
-@Immutable data class LogItemUi(val id: Long, val path: String, val outcome: String, val detail: String, val sha: String, val isProblem: Boolean)
+@Immutable data class LogItemUi(val id: Long, val path: String, val outcome: UiText, val detail: String, val sha: String, val isProblem: Boolean)
 
 @HiltViewModel
 class LogDetailViewModel @Inject constructor(dao: DeleteDao, saved: androidx.lifecycle.SavedStateHandle) : ViewModel() {
-    private val fmt = SimpleDateFormat("d MMM yyyy HH:mm:ss", Locale.forLanguageTag("id-ID"))
     private val batch = saved.get<String>("batch").orEmpty()
     private val method = runCatching { DeleteMethod.valueOf(saved.get<String>("method").orEmpty()) }.getOrDefault(DeleteMethod.TRASH)
 
     val items: Flow<PagingData<LogItemUi>> = Pager(PagingConfig(pageSize = 50, enablePlaceholders = false)) { dao.batchRows(batch, method) }.flow.map { p ->
+        val fmt = SimpleDateFormat("d MMM yyyy HH:mm:ss", Locale.getDefault())
         p.map { r ->
-            val outcome = when (r.outcome) { DeleteOutcome.PENDING -> "MENUNGGU"; DeleteOutcome.OK -> "OK"; DeleteOutcome.FAILED -> "GAGAL"; DeleteOutcome.SKIPPED_CHANGED -> "DILEWATI (berubah)" }
+            val outcome = uiText(when (r.outcome) { DeleteOutcome.PENDING -> R.string.log_out_pending; DeleteOutcome.OK -> R.string.log_chip_ok; DeleteOutcome.FAILED -> R.string.log_out_failed; DeleteOutcome.SKIPPED_CHANGED -> R.string.log_out_skipped })
             LogItemUi(
                 r.id, r.originalPath.substringAfterLast("/storage/emulated/0/"), outcome,
                 "${fmt.format(Date(r.completedAt ?: r.requestedAt))} · ${Format.bytes(r.size)}" + (r.error?.let { "\n$it" } ?: ""),

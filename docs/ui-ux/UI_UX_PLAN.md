@@ -359,7 +359,12 @@ Konvensi: **Layout** (urutan atas→bawah) · **Komponen M3** · **Interaksi** �
 
 **Belum / sengaja tidak dikerjakan:**
 - Layar 02 (blokir legacy storage) hanya muncul di API 29; tidak bisa diuji di emulator API 34.
-- String masih tertulis langsung (Indonesia); belum dipindah ke `res/values` (id/en).
+- **i18n selesai (id + en).** Semua teks UI ada di `res` tiap modul (`values` = Inggris sebagai cadangan umum, `values-in` = Indonesia). Direktori Indonesia HARUS bernama `values-in` (kode lama Android) dan `localeFilters` di `app/build.gradle.kts` memuat `"in"`: dengan `values` Indonesia tanpa qualifier, pengguna berdaftar locale `[id, en-US]` justru melihat Inggris, dan `values-id` tidak pernah dicocokkan saat runtime (diuji di emulator).
+  - Teks yang dibentuk ViewModel memakai `UiText` (id resource + argumen; `core:designsystem`) sehingga mengikuti locale tanpa membuat ulang ViewModel. Plural lewat `plurals` (Inggris one/other, Indonesia other).
+  - Tanggal dan angka mengikuti `Locale.getDefault()` (`Format`, formatter dibuat per pemanggilan).
+  - Kata kunci hapus permanen tetap `HAPUS` di semua bahasa (`PermanentConfirmation`); dijaga oleh tes.
+  - `StringsParityTest` memastikan kunci dan placeholder `values` dan `values-in` sama di semua modul.
+  - **Belum diterjemahkan (sengaja):** pesan teknis yang disimpan di DB/log/CSV dan pesan penolakan inti (`DeletionGate`, `DeleteExecutor`, `TrashRepository`, `Reconciler`, `ManifestValidator`, galat pemindai per file). Pengguna berbahasa Inggris melihatnya dalam bahasa Indonesia, mis. baris "Technical detail" pada dialog manifest ditolak dan alasan per file di Riwayat.
 - Dialog "Batalkan" pemindaian (layar hanya punya Jeda/Mulai).
 - Pengaturan mode hemat panas & notifikasi progres. Metode hapus bawaan sengaja tidak dibuat: bawaan "permanen" melemahkan aturan S6 (Sampah sebagai bawaan).
 - Dialog konflik nama saat memulihkan; kegagalan hanya dilaporkan sebagai jumlah.

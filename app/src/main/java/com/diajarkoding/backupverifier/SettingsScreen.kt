@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.designsystem.KeyValueRow
 import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
 import com.diajarkoding.backupverifier.core.designsystem.SectionCard
@@ -42,61 +45,62 @@ import com.diajarkoding.backupverifier.core.designsystem.tabular
 fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     Column(modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        SectionTitle("Keselamatan")
+        SectionTitle(stringResource(R.string.set_safety))
         SectionCard {
             var drag by remember(s.newFileDays) { mutableFloatStateOf(s.newFileDays.toFloat()) }
-            Text("File dianggap baru jika berumur < ${drag.toInt()} hari", style = MaterialTheme.typography.titleSmall.tabular())
-            Text("File baru tidak ikut “Siap dihapus” dan dihitung terpisah. Rentang 0–90 hari.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val daysDesc = pluralStringResource(R.plurals.set_days, drag.toInt(), drag.toInt())
+            Text(pluralStringResource(R.plurals.set_new_if, drag.toInt(), drag.toInt()), style = MaterialTheme.typography.titleSmall.tabular())
+            Text(stringResource(R.string.set_new_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Slider(
                 value = drag, onValueChange = { drag = it }, onValueChangeFinished = { vm.setDays(drag.toInt()) },
                 valueRange = 0f..90f, steps = 89,
-                modifier = Modifier.semantics { stateDescription = "${drag.toInt()} hari" },
+                modifier = Modifier.semantics { stateDescription = daysDesc },
             )
         }
         SectionCard {
-            Text("Folder yang tidak pernah disentuh", style = MaterialTheme.typography.titleSmall)
-            Text("🔒 Android/ · folder berawalan titik · file 0 byte", style = MaterialTheme.typography.bodyMedium)
-            Text("Bawaan sistem dan tidak bisa diubah.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.set_never_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.set_never_list), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.set_never_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SectionCard {
-            Text("Folder yang dikecualikan (buatan Anda)", style = MaterialTheme.typography.titleSmall)
-            Text("Folder ini dan isinya dilewati pada pemindaian berikutnya. Contoh: Download/Sementara", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.set_excl_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.set_excl_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             s.excluded.forEach { path ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(path, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { vm.removeExcluded(path) }) { Text("Hapus") }
+                    TextButton(onClick = { vm.removeExcluded(path) }) { Text(stringResource(R.string.set_remove)) }
                 }
             }
             var draft by remember { mutableStateOf("") }
             OutlinedTextField(
-                value = draft, onValueChange = { draft = it }, singleLine = true, label = { Text("Path relatif dari root storage") },
-                isError = s.error != null, supportingText = s.error?.let { e -> { Text(e) } }, modifier = Modifier.fillMaxWidth(),
+                value = draft, onValueChange = { draft = it }, singleLine = true, label = { Text(stringResource(R.string.set_path_label)) },
+                isError = s.invalidPath, supportingText = if (s.invalidPath) { { Text(stringResource(R.string.set_path_invalid)) } } else null, modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = { vm.addExcluded(draft); draft = "" }, enabled = draft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Tambah pengecualian") }
+            OutlinedButton(onClick = { vm.addExcluded(draft); draft = "" }, enabled = draft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_add_excl)) }
         }
         SectionCard {
-            Text("Metode hapus bawaan", style = MaterialTheme.typography.titleSmall)
-            Text("Pindah ke Sampah (bisa dipulihkan). Hapus permanen selalu butuh ketik HAPUS.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.set_method_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.set_method_note), style = MaterialTheme.typography.bodyMedium)
         }
 
-        SectionTitle("Tampilan")
+        SectionTitle(stringResource(R.string.set_appearance))
         SectionCard {
-            Text("Tema", style = MaterialTheme.typography.titleSmall)
-            val opts = listOf("system" to "Sistem", "light" to "Terang", "dark" to "Gelap")
+            Text(stringResource(R.string.set_theme), style = MaterialTheme.typography.titleSmall)
+            val opts = listOf("system" to R.string.set_theme_system, "light" to R.string.set_theme_light, "dark" to R.string.set_theme_dark)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 opts.forEachIndexed { i, (k, label) ->
                     SegmentedButton(
                         selected = s.themeMode == k, onClick = { vm.setTheme(k) },
                         shape = SegmentedButtonDefaults.itemShape(i, opts.size),
-                    ) { Text(label) }
+                    ) { Text(stringResource(label)) }
                 }
             }
             val canDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Warna dinamis", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.set_dynamic), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (canDynamic) "Ikuti warna wallpaper. Warna status (aman/peringatan) tetap konsisten." else "Butuh Android 12 atau lebih baru.",
+                        stringResource(if (canDynamic) R.string.set_dynamic_on else R.string.set_dynamic_off),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -104,12 +108,12 @@ fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltVi
             }
         }
 
-        SectionTitle("Tentang")
+        SectionTitle(stringResource(R.string.set_about))
         SectionCard {
             val ctx = LocalContext.current
             val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "-" }
-            KeyValueRow("Versi", version)
-            Text("Backup Verifier bekerja sepenuhnya offline. Tidak ada penghapusan otomatis atau terjadwal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KeyValueRow(stringResource(R.string.set_version), version)
+            Text(stringResource(R.string.set_about_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bv_cancel">Batal</string>
+    <string name="bv_close">Tutup</string>
+    <string name="bv_back">Kembali</string>
+    <string name="bv_settings">Pengaturan</string>
+    <string name="bv_status_verified">Cocok penuh (file kecil)</string>
+    <string name="bv_status_probable">Kemungkinan cocok</string>
+    <string name="bv_status_not_in_manifest">Belum ada di backup</string>
+    <string name="bv_status_size_match">Ukuran sama saja</string>
+    <string name="bv_status_mismatch">Isi berbeda</string>
+    <string name="bv_status_changed">Ditunda / berubah</string>
+    <string name="bv_status_unreadable">Tidak terbaca</string>
+    <string name="bv_status_excluded">Dikecualikan (0 byte)</string>
+    <plurals name="bv_files">
+        <item quantity="other">%1$s file</item>
+    </plurals>
+</resources>

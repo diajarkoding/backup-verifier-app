@@ -13,7 +13,7 @@ import javax.inject.Singleton
 class ScanController @Inject constructor(@ApplicationContext private val ctx: Context, private val runner: ScanRunner) {
     private val wm get() = WorkManager.getInstance(ctx)
 
-    fun precondition(): String? = runner.precondition()
+    fun precondition(): ScanErrorKind? = runner.precondition()
     fun legacyBlocked(): Boolean = runner.legacyBlocked()
 
     /** Mulai atau lanjutkan. Unique work KEEP: tidak pernah dua scan bersamaan. */

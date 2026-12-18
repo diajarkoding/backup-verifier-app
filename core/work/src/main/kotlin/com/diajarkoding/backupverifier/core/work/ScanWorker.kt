@@ -24,11 +24,11 @@ class ScanWorker @AssistedInject constructor(
 
     private fun info(): ForegroundInfo {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Pemindaian", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.work_channel_scan), NotificationManager.IMPORTANCE_LOW))
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Backup Verifier")
-            .setContentText("Memindai file untuk dicocokkan dengan manifest")
+            .setContentTitle(ctx.getString(R.string.work_notif_title))
+            .setContentText(ctx.getString(R.string.work_notif_text))
             .setOngoing(true).setOnlyAlertOnce(true).build()
         return ForegroundInfo(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }

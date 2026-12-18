@@ -31,7 +31,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("id", "en")
+        localeFilters += listOf("id", "in", "en")
     }
 
     buildTypes {

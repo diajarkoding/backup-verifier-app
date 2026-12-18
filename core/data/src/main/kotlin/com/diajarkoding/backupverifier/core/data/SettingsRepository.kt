@@ -40,11 +40,11 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     /** Folder tambahan yang tidak dipindai (path relatif dari root storage). Bawaan (Android/, titik, 0 byte) tidak ada di sini. */
     val excludedFolders: Flow<Set<String>> = store.data.map { it[excludedKey] ?: emptySet() }
 
-    /** @return pesan galat atau null bila tersimpan. */
-    suspend fun addExcludedFolder(raw: String): String? {
-        val v = normalizeFolder(raw) ?: return "Path tidak valid. Contoh: Download/Sementara"
+    /** @return true bila tersimpan; false bila path tidak valid (teks galat dibuat UI agar mengikuti bahasa). */
+    suspend fun addExcludedFolder(raw: String): Boolean {
+        val v = normalizeFolder(raw) ?: return false
         store.edit { it[excludedKey] = (it[excludedKey] ?: emptySet()) + v }
-        return null
+        return true
     }
 
     suspend fun removeExcludedFolder(path: String) { store.edit { it[excludedKey] = (it[excludedKey] ?: emptySet()) - path } }

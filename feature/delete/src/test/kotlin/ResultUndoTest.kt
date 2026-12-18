@@ -1,3 +1,5 @@
+import com.diajarkoding.backupverifier.core.designsystem.UiText
+import com.diajarkoding.backupverifier.feature.delete.R
 import com.diajarkoding.backupverifier.feature.delete.ResultUi
 import com.diajarkoding.backupverifier.feature.delete.afterUndo
 import org.junit.Assert.assertEquals
@@ -16,12 +18,13 @@ class ResultUndoTest {
     @Test fun pemulihan_parsial_menampilkan_sisa_dan_masih_bisa_diulang() {
         val u = base.afterUndo(remaining = 10, ok = 110, failed = 10, refused = null)
         assertFalse(u.undone); assertEquals(10L, u.inTrash); assertTrue(u.canUndo)
-        assertTrue(u.message!!.contains("Masih 10 file di Sampah"))
+        val rest = (u.message as UiText.Res).args[2] as UiText.Res
+        assertEquals(R.string.delete_restored_remaining, rest.id)
     }
 
     @Test fun ditolak_tidak_menandai_undone_dan_boleh_dicoba_lagi() {
         val u = base.afterUndo(remaining = 120, ok = 0, failed = 0, refused = "operasi lain berjalan")
-        assertFalse(u.undone); assertTrue(u.canUndo); assertTrue(u.message!!.startsWith("Ditolak"))
+        assertFalse(u.undone); assertTrue(u.canUndo); assertEquals(R.string.delete_refused, (u.message as UiText.Res).id)
     }
 
     @Test fun belum_dihitung_ulang_tetap_bisa_urungkan() {

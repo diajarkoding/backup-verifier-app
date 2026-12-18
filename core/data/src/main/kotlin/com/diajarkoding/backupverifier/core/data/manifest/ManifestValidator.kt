@@ -8,20 +8,8 @@ import java.time.Instant
 /** Manifest ditolak. [message] sudah dalam bahasa Indonesia dan aman ditampilkan ke pengguna. */
 class ManifestRejectedException(message: String, val rule: ManifestRule = ManifestRule.OTHER) : Exception(message)
 
-/** Aturan validasi (4.5) dalam urutan pemeriksaan; dipakai UI untuk checklist ✓/✗. OTHER tidak tampil di checklist. */
-enum class ManifestRule(val label: String) {
-    SIZE("Ukuran ≤ 200 MB"),
-    HEADER("Berkas SQLite yang valid"),
-    INTEGRITY("Integritas database (integrity_check)"),
-    OBJECTS("Tanpa trigger/view/objek asing"),
-    STRUCTURE("Tabel & kolom wajib lengkap"),
-    META("Metadata lengkap"),
-    VERSION("Versi pembaca didukung"),
-    ALGO("Algoritma hash sha256"),
-    ENTRY_DATA("Panjang hash & ukuran entri benar"),
-    ENTRY_COUNT("Jumlah entri sesuai"),
-    OTHER("Lainnya"),
-}
+/** Aturan validasi (4.5) dalam urutan pemeriksaan; dipakai UI untuk checklist ✓/✗ (teksnya ada di feature:manifest). OTHER tidak tampil di checklist. */
+enum class ManifestRule { SIZE, HEADER, INTEGRITY, OBJECTS, STRUCTURE, META, VERSION, ALGO, ENTRY_DATA, ENTRY_COUNT, OTHER }
 
 class ManifestMeta(
     val label: String,

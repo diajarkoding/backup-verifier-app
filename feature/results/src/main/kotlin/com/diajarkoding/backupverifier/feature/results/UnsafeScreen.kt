@@ -24,6 +24,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.diajarkoding.backupverifier.core.designsystem.asString
+import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.designsystem.Banner
 import com.diajarkoding.backupverifier.core.designsystem.BvTone
 import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
@@ -38,22 +42,23 @@ import kotlinx.collections.immutable.ImmutableList
 fun UnsafeScreen(onOpen: (Long) -> Unit, modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val items = vm.items.collectAsLazyPagingItems()
+    val csvName = stringResource(R.string.results_csv_name)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.export(uri) }
     Column(modifier) {
-        Banner("File di layar ini tidak bisa dihapus dari app. Backup ulang dulu, lalu buat manifest baru.", BvTone.Unsafe, Modifier.padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm))
+        Banner(stringResource(R.string.results_unsafe_banner), BvTone.Unsafe, Modifier.padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm))
         ReasonTabs(s.tabs, s.selected, vm::select)
         Button(
-            onClick = { create.launch("belum-aman.csv") }, enabled = !s.exporting && s.tabs.any { it.count > 0 },
+            onClick = { create.launch(csvName) }, enabled = !s.exporting && s.tabs.any { it.count > 0 },
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
-        ) { Text(if (s.exporting) "Mengekspor…" else "Ekspor semua alasan ke CSV") }
-        s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Spacing.screenPadding)) }
+        ) { Text(stringResource(if (s.exporting) R.string.results_exporting else R.string.results_export_csv)) }
+        s.message?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Spacing.screenPadding)) }
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             items(count = items.itemCount, key = items.itemKey { it.id }, contentType = items.itemContentType { "unsafe" }) { i ->
                 items[i]?.let {
                     SectionCard(Modifier.clickable { onOpen(it.id) }) {
-                        Text(it.path, style = MaterialTheme.typography.bodyMedium)
-                        Text(it.detail, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        it.flag?.let { f -> StatusChip(f, BvTone.Fresh) }
+                        Text(it.path.asString(), style = MaterialTheme.typography.bodyMedium)
+                        Text(it.detail.asString(), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        it.flag?.let { f -> StatusChip(f.asString(), BvTone.Fresh) }
                     }
                 }
             }
@@ -67,7 +72,7 @@ fun ReasonTabs(tabs: ImmutableList<ReasonTab>, selected: UnsafeReason, onSelect:
     if (tabs.isEmpty()) return
     PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.reason == selected }.coerceAtLeast(0)) {
         tabs.forEach { t ->
-            Tab(selected = t.reason == selected, onClick = { onSelect(t.reason) }, text = { Text("${t.title} (${t.countText})") })
+            Tab(selected = t.reason == selected, onClick = { onSelect(t.reason) }, text = { Text("${t.title.asString()} (${t.countText})") })
         }
     }
 }

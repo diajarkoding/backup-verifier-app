@@ -45,6 +45,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.diajarkoding.backupverifier.core.designsystem.asString
+import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.designsystem.Banner
 import com.diajarkoding.backupverifier.core.designsystem.BvIcons
 import com.diajarkoding.backupverifier.core.designsystem.BvTone
@@ -61,56 +65,57 @@ fun DeleteScreen(onResult: (String) -> Unit, modifier: Modifier = Modifier, vm: 
     val s by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(s.resultBatch) { s.resultBatch?.let { onResult(it); vm.consumeResult() } }
     Column(modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        s.blockReason?.let { Banner(it, BvTone.Error, title = "Penghapusan diblokir") }
+        s.blockReason?.let { Banner(it.asString(), BvTone.Error, title = stringResource(R.string.delete_blocked_title)) }
         when (s.phase) {
             Phase.VERIFYING -> ProgressPane(s)
             Phase.VERIFIED, Phase.DELETING -> ReviewPane(s, vm)
             else -> IntroPane(s, vm)
         }
-        s.resultText?.let { Banner(it, BvTone.Neutral, title = "Hasil") }
+        s.resultText?.let { Banner(it.asString(), BvTone.Neutral, title = stringResource(R.string.delete_result_title)) }
     }
 }
 
 @Composable
 private fun IntroPane(s: DeleteUi, vm: DeleteViewModel) {
     SectionCard {
-        KeyValueRow("Manifest", s.manifestText)
-        Text("Hanya file yang hash penuhnya (SHA-256) dihitung ulang di sesi ini dan cocok dengan manifest yang bisa dihapus.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        KeyValueRow(stringResource(R.string.delete_kv_manifest), s.manifestText.asString())
+        Text(stringResource(R.string.delete_intro_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    SectionTitle("Verifikasi penuh")
+    SectionTitle(stringResource(R.string.delete_verify_title))
     SectionCard {
         s.selectionText?.let { sel ->
-            Text("Pilihan Anda: $sel", style = MaterialTheme.typography.titleSmall)
-            Text("Hanya file terpilih yang diverifikasi dan diproses.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = vm::clearSelection) { Text("Hapus pilihan, pakai semua kandidat") }
+            Text(stringResource(R.string.delete_your_selection, sel.asString()), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.delete_only_selected), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = vm::clearSelection) { Text(stringResource(R.string.delete_clear_selection)) }
         }
         if (s.selectionText == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Switch(checked = s.includeRecent, onCheckedChange = vm::setIncludeRecent)
-            Text("Sertakan file yang masih baru (< ${s.newFileDays} hari)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(pluralStringResource(R.plurals.delete_include_new, s.newFileDays, s.newFileDays), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         }
-        Text(s.scopeText, style = MaterialTheme.typography.bodyMedium.tabular())
-        s.verifySummary?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Button(onClick = vm::verify, enabled = s.canVerify, modifier = Modifier.fillMaxWidth()) { Text("Verifikasi penuh") }
+        Text(s.scopeText.asString(), style = MaterialTheme.typography.bodyMedium.tabular())
+        s.verifySummary?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Button(onClick = vm::verify, enabled = s.canVerify, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.delete_verify_btn)) }
     }
 }
 
 /** Mockup 10. File yang gagal dikeluarkan otomatis dan jumlahnya SELALU ditampilkan. */
 @Composable
 private fun ProgressPane(s: DeleteUi) {
-    Text("Menghitung ulang SHA-256 seluruh isi file. Jangan tutup app; proses ini bisa memakan waktu.", style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.delete_progress_note), style = MaterialTheme.typography.bodyMedium)
     SectionCard {
         val pct = ((s.vFraction ?: 0f) * 100).toInt()
         Text("$pct%", style = MaterialTheme.typography.displaySmall.tabular())
-        val bar = Modifier.fillMaxWidth().height(8.dp).semantics { contentDescription = "Verifikasi penuh $pct persen"; liveRegion = LiveRegionMode.Polite }
+        val barDesc = stringResource(R.string.delete_progress_desc, pct)
+        val bar = Modifier.fillMaxWidth().height(8.dp).semantics { contentDescription = barDesc; liveRegion = LiveRegionMode.Polite }
         s.vFraction?.let { f -> LinearProgressIndicator(progress = { f }, modifier = bar) } ?: LinearProgressIndicator(modifier = bar)
-        KeyValueRow("Data dibaca", "${s.vBytesText} / ${s.vTotalBytesText}")
-        KeyValueRow("File", "${s.vDone} / ${s.vTotal}")
+        KeyValueRow(stringResource(R.string.delete_kv_bytes), "${s.vBytesText} / ${s.vTotalBytesText}")
+        KeyValueRow(stringResource(R.string.delete_kv_files), "${s.vDone} / ${s.vTotal}")
     }
-    SectionTitle("Hasil sementara")
+    SectionTitle(stringResource(R.string.delete_partial))
     SectionCard {
-        KeyValueRow("Cocok dengan backup", "${s.vVerified}")
-        KeyValueRow("Isi berbeda (dikeluarkan)", "${s.vMismatch}")
-        KeyValueRow("Berubah / ditunda (dikeluarkan)", "${s.vChanged}")
+        KeyValueRow(stringResource(R.string.delete_kv_matched), "${s.vVerified}")
+        KeyValueRow(stringResource(R.string.delete_kv_mismatch), "${s.vMismatch}")
+        KeyValueRow(stringResource(R.string.delete_kv_changed), "${s.vChanged}")
     }
 }
 
@@ -120,8 +125,9 @@ private fun ProgressPane(s: DeleteUi) {
 private fun ReviewPane(s: DeleteUi, vm: DeleteViewModel) {
     val working = s.phase == Phase.DELETING
     var sheet by remember { mutableStateOf(false) }
+    val typeDesc = stringResource(R.string.delete_type_desc)
     val excluded = s.vMismatch + s.vChanged
-    Banner(s.readyText + if (excluded > 0) "\n$excluded file dikeluarkan otomatis karena gagal verifikasi." else "", BvTone.Safe, title = "Lolos verifikasi penuh")
+    Banner(s.readyText.asString() + if (excluded > 0) "\n" + pluralStringResource(R.plurals.delete_excluded_auto, excluded, excluded) else "", BvTone.Safe, title = stringResource(R.string.delete_passed_title))
     if (s.thumbs.isNotEmpty()) SectionCard {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             s.thumbs.forEach { t ->
@@ -132,29 +138,29 @@ private fun ReviewPane(s: DeleteUi, vm: DeleteViewModel) {
         Text(s.thumbs.joinToString(", ") { it.name }, style = MaterialTheme.typography.bodySmall, maxLines = 3, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     SectionCard {
-        KeyValueRow("Manifest", s.manifestText)
-        KeyValueRow("Yang akan diproses", s.selectedText)
+        KeyValueRow(stringResource(R.string.delete_kv_manifest), s.manifestText.asString())
+        KeyValueRow(stringResource(R.string.delete_kv_to_process), s.selectedText.asString())
         val included = if (s.includeRecent) s.recentCount else 0
-        KeyValueRow("File masih baru (< ${s.newFileDays} hari)", "$included ikut · ${s.recentCount - included} tidak dipilih")
+        KeyValueRow(pluralStringResource(R.plurals.delete_recent_kv, s.newFileDays, s.newFileDays), stringResource(R.string.delete_recent_value, included, s.recentCount - included))
     }
-    SectionTitle("Metode")
+    SectionTitle(stringResource(R.string.delete_method))
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        SegmentedButton(selected = !s.permanent, onClick = { vm.setPermanent(false) }, enabled = !working, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Sampah") }
-        SegmentedButton(selected = s.permanent, onClick = { vm.setPermanent(true) }, enabled = !working, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Hapus permanen") }
+        SegmentedButton(selected = !s.permanent, onClick = { vm.setPermanent(false) }, enabled = !working, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.delete_method_trash_btn)) }
+        SegmentedButton(selected = s.permanent, onClick = { vm.setPermanent(true) }, enabled = !working, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.delete_method_perm_btn)) }
     }
     Text(
-        if (s.permanent) "File dihapus selamanya dan tidak bisa dipulihkan." else "File dipindah ke Sampah app dan bisa dipulihkan kapan saja.",
+        stringResource(if (s.permanent) R.string.delete_perm_note else R.string.delete_trash_note),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    s.progressText?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    s.progressText?.let { Text(it.asString(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     // Tombol aman tidak pernah merah; merah hanya untuk jalur permanen.
     if (s.permanent) {
         OutlinedButton(
             onClick = { sheet = true }, enabled = s.canDeletePermanentStep && !working, modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) { Text("Lanjut ke hapus permanen") }
+        ) { Text(stringResource(R.string.delete_continue_perm)) }
     } else {
-        Button(onClick = vm::delete, enabled = s.canDelete && !working, modifier = Modifier.fillMaxWidth()) { Text("Pindahkan ${s.selectedText} ke Sampah") }
+        Button(onClick = vm::delete, enabled = s.canDelete && !working, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.delete_move_btn, s.selectedText.asString())) }
     }
 
     if (sheet) {
@@ -163,19 +169,19 @@ private fun ReviewPane(s: DeleteUi, vm: DeleteViewModel) {
         ModalBottomSheet(onDismissRequest = { if (!working) { vm.setTyped(""); sheet = false } }, sheetState = state, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(horizontal = Spacing.screenPadding).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Icon(BvIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(32.dp))
-                Text("Hapus permanen ${s.selectedText}?", style = MaterialTheme.typography.titleLarge)
-                Text("Tindakan ini tidak bisa dibatalkan.", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-                Banner("Lebih aman memakai Sampah. Pastikan backup mengikuti aturan 3-2-1 (3 salinan, 2 media, 1 di luar rumah).", BvTone.Fresh)
+                Text(stringResource(R.string.delete_sheet_title, s.selectedText.asString()), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.delete_sheet_irreversible), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                Banner(stringResource(R.string.delete_sheet_banner), BvTone.Fresh)
                 OutlinedTextField(
                     value = s.typed, onValueChange = vm::setTyped, singleLine = true, enabled = !working,
-                    label = { Text("Ketik HAPUS") }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Ketik HAPUS dengan huruf kapital untuk mengonfirmasi hapus permanen" },
+                    label = { Text(stringResource(R.string.delete_type_label)) }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = typeDesc },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                 )
                 Button(
                     onClick = { vm.delete(); sheet = false }, enabled = s.canDelete && !working, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-                ) { Text("Hapus permanen ${s.selectedText}") }
-                TextButton(onClick = { vm.setPermanent(false); sheet = false }, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text("Batal, kembali ke Sampah") }
+                ) { Text(stringResource(R.string.delete_perm_btn, s.selectedText.asString())) }
+                TextButton(onClick = { vm.setPermanent(false); sheet = false }, enabled = !working, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.delete_cancel_back)) }
             }
         }
     }
