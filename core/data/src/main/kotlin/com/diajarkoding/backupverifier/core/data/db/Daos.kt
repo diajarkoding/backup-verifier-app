@@ -57,6 +57,12 @@ abstract class ScanDao {
     @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen AND state = 'DONE'")
     abstract suspend fun countDone(gen: Int): Int
 
+    @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen AND state = 'DONE'")
+    abstract fun observeDirsDone(gen: Int): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM dir_state WHERE scanGen = :gen")
+    abstract fun observeDirsTotal(gen: Int): Flow<Int>
+
     @Query("UPDATE dir_state SET state = :state WHERE scanGen = :gen AND path = :path")
     abstract suspend fun setDirState(gen: Int, path: String, state: DirState)
 

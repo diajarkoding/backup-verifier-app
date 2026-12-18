@@ -13,7 +13,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.sample
@@ -34,6 +37,11 @@ data class ScanUi(
     val currentDir: String? = null,
     val error: String? = null,
     val rows: List<StatusRow> = emptyList(),
+    /** null = belum diketahui (indeterminate). Perkiraan: jumlah folder bertambah selama pemindaian. */
+    val fraction: Float? = null,
+    val dirsText: String? = null,
+    val etaText: String? = null,
+    val thermalWarn: Boolean = false,
 )
 
 @OptIn(FlowPreview::class)
@@ -44,7 +52,11 @@ class ScanViewModel @Inject constructor(
     live: ScanStatusHolder,
 ) : ViewModel() {
 
-    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary()) { l, s, sum ->
+    private val dirs: Flow<Pair<Int, Int>> = dao.observeLatestSession().flatMapLatest { s ->
+        if (s == null) flowOf(0 to 0) else combine(dao.observeDirsDone(s.scanGen), dao.observeDirsTotal(s.scanGen)) { d, t -> d to t }
+    }
+
+    val state: StateFlow<ScanUi> = combine(live.state, dao.observeLatestSession(), dao.observeStatusSummary(), dirs) { l, s, sum, (dDone, dTotal) ->
         val st = when {
             l.running -> "Memindai…"
             s == null -> "Belum pernah dipindai"
@@ -54,7 +66,15 @@ class ScanViewModel @Inject constructor(
         }
         val files = if (l.running) l.filesSeen else s?.filesSeen ?: l.filesSeen
         val bytes = if (l.running) l.bytesRead else s?.bytesRead ?: l.bytesRead
+        val frac = if (dTotal > 0 && (l.running || s?.state == ScanSessionState.FINISHED)) (dDone.toFloat() / dTotal).coerceIn(0f, 1f) else null
+        val eta = if (l.running && frac != null && frac > 0.02f && s != null) {
+            val elapsed = System.currentTimeMillis() - s.startedAt
+            val remainMin = (elapsed * (1 - frac) / frac / 60_000).toLong()
+            if (remainMin < 1) "kurang dari 1 menit lagi" else "sekitar $remainMin menit lagi"
+        } else null
         ScanUi(
+            fraction = frac, dirsText = if (dTotal > 0) "Folder ${Format.count(dDone.toLong())} / ${Format.count(dTotal.toLong())}" else null, etaText = eta,
+            thermalWarn = l.thermal != "normal" && l.thermal != "-",
             stateText = st, canStart = !l.running, running = l.running,
             filesText = "${Format.count(files)} file", bytesText = "${Format.bytes(bytes)} dibaca",
             speedText = if (l.running) Format.speed(l.mbps) else "-", thermalText = l.thermal,
