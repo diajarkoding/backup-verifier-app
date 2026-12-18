@@ -178,7 +178,7 @@ class DeleteViewModel @Inject constructor(
     }
 
     /** Dipanggil setelah UI membuka layar Hasil. */
-    fun consumeResult() { local.update { it.copy(resultBatch = null, phase = Phase.IDLE, session = null, vp = null, verifySummary = null, thumbs = emptyList()) } }
+    fun consumeResult() { local.update { it.copy(result = null, resultBatch = null, phase = Phase.IDLE, session = null, vp = null, verifySummary = null, thumbs = emptyList()) } }
 
     fun clearSelection() { selection.clear(); refresh() }
 
@@ -231,10 +231,12 @@ class DeleteViewModel @Inject constructor(
         val s = state.value
         if (!s.canDelete) return
         val l = local.value
+        if (l.phase == Phase.DELETING) return
+        // Fase diset SINKRON sebelum coroutine: ketuk ganda tidak bisa meluncurkan dua eksekusi.
+        local.update { it.copy(phase = Phase.DELETING, progress = "Memproses…", result = null) }
         viewModelScope.launch {
-            val access = manifests.openAccess() ?: return@launch
-            val conf = if (l.permanent) PermanentConfirmation.parse(l.typed) ?: run { local.update { it.copy(result = "Ketik HAPUS persis untuk hapus permanen.") }; access.close(); return@launch } else null
-            local.update { it.copy(phase = Phase.DELETING, progress = "Memproses…", result = null) }
+            val access = manifests.openAccess() ?: run { local.update { it.copy(phase = l.phase, progress = null) }; return@launch }
+            val conf = if (l.permanent) PermanentConfirmation.parse(l.typed) ?: run { local.update { it.copy(phase = l.phase, progress = null, result = "Ketik HAPUS persis untuk hapus permanen.") }; access.close(); return@launch } else null
             try {
                 val r = executor.executeSession(l.session!!, access, conf, l.sessionIncludeRecent, l.cutoff) { n ->
                     local.update { it.copy(progress = "Memproses ${Format.count(n.toLong())} file…") }

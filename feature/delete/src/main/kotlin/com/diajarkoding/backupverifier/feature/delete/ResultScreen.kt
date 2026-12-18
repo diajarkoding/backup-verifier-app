@@ -43,6 +43,8 @@ fun ResultScreen(onHome: () -> Unit, onTrash: () -> Unit, onHistory: () -> Unit,
             if (snack.showSnackbar("${Format.count(s.ok)} file dipindah ke Sampah", "URUNGKAN", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) vm.undo()
         }
     }
+    // Undo lewat tombol: Snackbar URUNGKAN yang masih tampil harus ditutup.
+    LaunchedEffect(s.undone, s.undoing) { if (s.undone || s.undoing) snack.currentSnackbarData?.dismiss() }
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             if (!s.loading) {
@@ -60,6 +62,7 @@ fun ResultScreen(onHome: () -> Unit, onTrash: () -> Unit, onHistory: () -> Unit,
                     KeyValueRow("Berhasil", "${Format.count(s.ok)} · ${s.okBytesText}")
                     KeyValueRow("Dilewati (file berubah)", Format.count(s.skipped))
                     KeyValueRow("Gagal", Format.count(s.failed), valueColor = if (s.failed > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    if (s.inTrash >= 0) KeyValueRow("Masih di Sampah", Format.count(s.inTrash))
                     KeyValueRow("Batch", s.batchId)
                     Text(
                         if (s.pending == 0L) "Log penghapusan sudah dicocokkan: tidak ada entri tertunda." else "${s.pending} entri masih tertunda dan akan dicocokkan saat app dibuka lagi.",

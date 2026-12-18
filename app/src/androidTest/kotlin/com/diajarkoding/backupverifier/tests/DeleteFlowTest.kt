@@ -114,6 +114,18 @@ class DeleteFlowTest {
         assertTrue("a tidak dipilih, harus utuh", a.exists()); assertFalse("b dipilih, dipindah", b.exists()); assertTrue("c tidak dipilih, harus utuh", c.exists())
     }
 
+    @Test fun ids_basi_tidak_masuk_total_progres() = run {
+        val a = makeFile("DCIM/a.bin", 5000); val b = makeFile("DCIM/b.bin", 5000)
+        listOf(a, b).forEach { register(it) }
+        val acc = manifestOf(a, b)
+        val all = db.scanDao().allFiles()
+        val ids = setOf(all.first { it.path == a.path }.id, all.first { it.path == b.path }.id, 999_999L) // 999999 = id basi
+        var last: com.diajarkoding.backupverifier.core.work.Stage3Progress? = null
+        Stage3Verifier(db.deleteDao(), acc, lock).run("s-stale", Stage3Scope(includeRecent = true, recentCutoff = 0, ids = ids)) { last = it }
+        assertEquals("total hanya id yang masih kandidat", 2L, last!!.total)
+        assertEquals(last!!.total, last!!.done.toLong())
+    }
+
     // ---------- tes wajib 1
     @Test fun wajib1_berubah_antara_tahap3_dan_aksi_SKIPPED_CHANGED_file_tetap_utuh() = run {
         val a = makeFile("DCIM/a.bin", 5000); val b = makeFile("DCIM/b.bin", 5000); val c = makeFile("DCIM/c.bin", 5000)

@@ -21,9 +21,11 @@ data class ResultUi(
     val loading: Boolean = true, val batchId: String = "", val permanent: Boolean = false,
     val ok: Long = 0, val okBytes: Long = 0, val skipped: Long = 0, val failed: Long = 0, val pending: Long = 0,
     val undoing: Boolean = false, val undone: Boolean = false, val message: String? = null,
+    /** Sisa file batch ini yang masih di Sampah; -1 = belum dihitung ulang. */
+    val inTrash: Long = -1,
 ) {
     val okBytesText: String get() = Format.bytes(okBytes)
-    val canUndo: Boolean get() = !permanent && ok > 0 && !undone && !undoing
+    val canUndo: Boolean get() = !permanent && ok > 0 && !undone && !undoing && inTrash != 0L
 }
 
 fun summarize(batchId: String, method: DeleteMethod?, rows: List<com.diajarkoding.backupverifier.core.data.db.OutcomeAgg>): ResultUi {
@@ -34,6 +36,13 @@ fun summarize(batchId: String, method: DeleteMethod?, rows: List<com.diajarkodin
         skipped = n(DeleteOutcome.SKIPPED_CHANGED), failed = n(DeleteOutcome.FAILED), pending = n(DeleteOutcome.PENDING),
     )
 }
+
+/** Hasil URUNGKAN dihitung dari sisa isi Sampah, bukan dari angka hasil pemulihan saja (pemulihan parsial tetap bisa diulang). */
+fun ResultUi.afterUndo(remaining: Long, ok: Int, failed: Int, refused: String?): ResultUi = copy(
+    undoing = false, inTrash = remaining, undone = refused == null && failed == 0 && remaining == 0L,
+    message = refused?.let { "Ditolak: $it" }
+        ?: "Dipulihkan: $ok berhasil, $failed gagal." + if (remaining > 0) " Masih ${Format.count(remaining)} file di Sampah." else " Lihat Riwayat untuk rinciannya.",
+)
 
 @HiltViewModel
 class ResultViewModel @Inject constructor(private val dao: DeleteDao, private val trash: TrashRepository, saved: SavedStateHandle) : ViewModel() {
@@ -49,10 +58,8 @@ class ResultViewModel @Inject constructor(private val dao: DeleteDao, private va
         _state.update { it.copy(undoing = true, message = null) }
         viewModelScope.launch {
             val r = trash.restore(dao.batchTrashRows(batch))
-            _state.update {
-                it.copy(undoing = false, undone = r.refused == null && r.failed == 0,
-                    message = r.refused?.let { m -> "Ditolak: $m" } ?: "Dipulihkan: ${r.ok} berhasil, ${r.failed} gagal. Lihat Riwayat untuk rinciannya.")
-            }
+            val remaining = dao.batchTrashRows(batch).size.toLong()
+            _state.update { it.afterUndo(remaining, r.ok, r.failed, r.refused) }
         }
     }
 }

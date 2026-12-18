@@ -63,7 +63,8 @@ class Stage3Verifier(
         throttle?.start()
         try {
             dao.dropOtherSessions(sessionId)
-            val total = scope.ids?.size?.toLong() ?: dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n
+            // Dengan ids: hitung hanya id yang MASIH kandidat (id basi/terfilter tidak pernah diproses, jadi tidak boleh masuk total).
+            val total = if (scope.ids == null) dao.stage3Scope(if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder).n else countSelected(scope)
             val verified = AtomicInteger(); val mismatch = AtomicInteger(); val changed = AtomicInteger(); val unreadable = AtomicInteger(); val done = AtomicInteger(); val bytesDone = java.util.concurrent.atomic.AtomicLong()
             var after = 0L
             while (true) {
@@ -87,6 +88,16 @@ class Stage3Verifier(
             }
             return Stage3Result(sessionId, verified.get(), mismatch.get(), changed.get(), unreadable.get())
         } finally { throttle?.stop(); lock.release(Operation.VERIFY) }
+    }
+
+    private suspend fun countSelected(scope: Stage3Scope): Long {
+        var n = 0L; var after = 0L
+        while (true) {
+            val b = dao.stage3Batch(after, if (scope.includeRecent) 1 else 0, scope.recentCutoff, scope.folder, 200)
+            if (b.isEmpty()) return n
+            n += b.count { it.id in scope.ids!! }
+            after = b.last().id
+        }
     }
 
     private fun stat(path: String): FileStat? = try {
