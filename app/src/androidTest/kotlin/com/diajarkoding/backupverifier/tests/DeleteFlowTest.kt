@@ -101,6 +101,19 @@ class DeleteFlowTest {
     private suspend fun trashItems() = db.deleteDao().trashBatch(0, 1000)
     private fun run(b: suspend () -> Unit) = runBlocking { b() }
 
+    // ---------- pilihan eksplisit (Stage3Scope.ids): hanya file terpilih yang diverifikasi dan dihapus
+    @Test fun ids_hanya_file_terpilih_yang_diverifikasi_dan_dihapus() = run {
+        val a = makeFile("DCIM/a.bin", 5000); val b = makeFile("DCIM/b.bin", 5000); val c = makeFile("DCIM/c.bin", 5000)
+        listOf(a, b, c).forEach { register(it) }
+        val acc = manifestOf(a, b, c); val s = "s-ids"
+        val idOfB = db.scanDao().allFiles().first { it.path == b.path }.id
+        val res = Stage3Verifier(db.deleteDao(), acc, lock).run(s, Stage3Scope(includeRecent = true, recentCutoff = 0, ids = setOf(idOfB)))
+        assertEquals(1, res.verified)
+        val r = executor().executeSession(s, acc, null, true, 0)
+        assertEquals(1, r.ok)
+        assertTrue("a tidak dipilih, harus utuh", a.exists()); assertFalse("b dipilih, dipindah", b.exists()); assertTrue("c tidak dipilih, harus utuh", c.exists())
+    }
+
     // ---------- tes wajib 1
     @Test fun wajib1_berubah_antara_tahap3_dan_aksi_SKIPPED_CHANGED_file_tetap_utuh() = run {
         val a = makeFile("DCIM/a.bin", 5000); val b = makeFile("DCIM/b.bin", 5000); val c = makeFile("DCIM/c.bin", 5000)
