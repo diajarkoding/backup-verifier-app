@@ -27,6 +27,14 @@ class ManifestReader(file: File, val partialSpec: String) : Closeable {
         db.rawQuery("SELECT rel_path FROM entry WHERE size = $size AND sha256 = x'${hex(sha256)}' LIMIT 1", null)
             .use { if (it.moveToFirst()) it.getString(0) else null }
 
+    /** Jumlah entri backup dengan (size, partial) sama (salinan yang mungkin identik). */
+    fun countByPartial(size: Long, partial: ByteArray): Int =
+        db.rawQuery("SELECT COUNT(*) FROM entry WHERE size = $size AND partial = x'${hex(partial)}'", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
+    /** Jumlah entri backup dengan (size, sha256) sama: salinan identik terbukti. */
+    fun countByFull(size: Long, sha256: ByteArray): Int =
+        db.rawQuery("SELECT COUNT(*) FROM entry WHERE size = $size AND sha256 = x'${hex(sha256)}'", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
     /** Entri manifest dengan rel_path sama (untuk label "versi berbeda di backup"). */
     fun hasRelPath(relPath: String): Boolean =
         db.rawQuery("SELECT 1 FROM entry WHERE rel_path = ? LIMIT 1", arrayOf(relPath)).use { it.moveToFirst() }

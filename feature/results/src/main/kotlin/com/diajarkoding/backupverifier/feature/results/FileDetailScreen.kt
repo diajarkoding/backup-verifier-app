@@ -54,7 +54,7 @@ private fun Content(u: FileDetailUi, modifier: Modifier) {
             StatusChip(u.statusText.asString(), u.tone.toBv())
             StatusChip(u.sizeText, BvTone.Neutral)
         }
-        u.error?.let { Banner(it, BvTone.Error, title = stringResource(R.string.results_detail_error)) }
+        u.note?.let { Banner(it.asString(), u.noteTone.toBv(), title = stringResource(R.string.results_detail_error)) }
         SectionTitle(stringResource(R.string.results_detail_location))
         SectionCard {
             Text(stringResource(R.string.results_detail_on_phone), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -62,6 +62,7 @@ private fun Content(u: FileDetailUi, modifier: Modifier) {
             Text(stringResource(R.string.results_detail_in_backup), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(u.backupPath ?: stringResource(R.string.results_detail_not_found), style = MaterialTheme.typography.bodyMedium)
             if (u.backupPath != null && u.backupPath != u.phonePath) Text(stringResource(R.string.results_detail_path_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            u.copiesText?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             KeyValueRow(stringResource(R.string.results_detail_modified), u.modifiedText)
         }
         SectionTitle(stringResource(R.string.results_detail_evidence))

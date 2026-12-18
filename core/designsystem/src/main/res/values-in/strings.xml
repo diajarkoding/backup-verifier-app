@@ -4,7 +4,7 @@
     <string name="bv_close">Tutup</string>
     <string name="bv_back">Kembali</string>
     <string name="bv_settings">Pengaturan</string>
-    <string name="bv_status_verified">Cocok penuh (file kecil)</string>
+    <string name="bv_status_verified">Cocok penuh (SHA-256)</string>
     <string name="bv_status_probable">Kemungkinan cocok</string>
     <string name="bv_status_not_in_manifest">Belum ada di backup</string>
     <string name="bv_status_size_match">Ukuran sama saja</string>

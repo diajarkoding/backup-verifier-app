@@ -71,3 +71,12 @@ Repo di `main` sudah berubah dari pihak lain: merge PR #1 (`ui-ux`, redesain UI 
 ## 7. Pekerjaan terbuka dari F5 (belum berubah)
 
 Retry tahap 3 (60 dtk x3), penghapusan per folder di UI, ekspor CSV riwayat lewat layar di HP, upgrade DB v1->v2->v3 di HP nyata, netralisasi CSV injection, thumbnail pada foto/video asli, dark mode/font besar/TalkBack.
+
+## 8. Manifest `media` baru, penamaan, dan verifier lebih presisi (19 Des 2026)
+
+- Konvensi nama manifest: `docs/penamaan-manifest.md` (`<label>_<YYYYMMDD>T<HHMMSS>Z.bvm`, UTC, label `[a-z0-9-]`). `tools/bv_ref.py` (v`ref-py-2`) membuat nama otomatis, menormalkan path ke NFC, melewati `.DS_Store`, dan membuang file yang berubah saat di-hash ke tabel `errors`.
+- Manifest: `reports/manifests/media_20261218T173527Z.bvm`, 23.632 entri dari `Audio, Documents, Images, Others, Videos` (91,03 GB, 0 error, 60 dtk). Pemeriksa independen (meniru `ManifestValidator`, cocokkan disk, hitung ulang BVP1/SHA-256 untuk 203 sampel) lulus semua.
+- App: alasan status kini kode terstruktur `ReasonCode` di kolom `local_file.error` (tanpa migrasi; teks lama tetap tampil), detail file menjelaskan tahap yang gagal dan "belum diverifikasi penuh", jumlah salinan di backup, serta verifikasi penuh otomatis setelah pindai (`AutoVerifier`, setelan `auto_full_verify`, default aktif). Aturan hapus (`DeletionGate`, verifikasi per sesi sebelum hapus) tidak diubah.
+- Catatan: alur hapus tetap memverifikasi ulang dalam sesinya sendiri, jadi membaca ulang file besar saat hapus.
+- Uji nyata (Realme X, 19 Des 2026, manifest `media` 23.632 entri, scan penuh + verifikasi otomatis): 50.310 file. `PROBABLE_MATCH` 14.161 -> **0**; `VERIFIED` 15.936 (19,02 GB); `NOT_IN_MANIFEST` 33.990 (32.447 `NO_SIZE`, 843 `SAME_SIZE_DIFF_PARTIAL`, 700 `SAME_SIZE_DIFF_HASH`); `EXCLUDED` 383; `CHANGED_SINCE_HASH` 1 (ditunda, baru diubah); `UNREADABLE` 0; `MISMATCH` 0. `tools/verify_scan_db.py` lulus (aturan "VERIFIED <= 48 KiB" diganti: file besar boleh VERIFIED bila SHA-256 penuh cocok; ditambah pemeriksaan konsistensi kode alasan). `sha256sum` langsung di HP untuk 25 file besar acak (seed 7): 25/25 cocok dengan manifest.
+- Efek samping uji: `connectedPersonalDebugAndroidTest` mencopot app dari HP (data app lama hilang); app dipasang ulang (build `personal` debug, bukan benchmark).
