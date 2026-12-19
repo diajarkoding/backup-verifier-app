@@ -60,8 +60,8 @@ Urutan dari paling aman ke paling berisiko. Kriteria "aman": tidak menyentuh fil
 2. `app`: `LocaleHelper.wrap(context)` dipakai di `BackupVerifierApp.attachBaseContext` dan `MainActivity.attachBaseContext` untuk API 29–32. Di API 33+ pakai `LocaleManager.setApplicationLocales`, lalu baca balik saat startup agar pilihan dari Setelan sistem tercermin di Pengaturan.
 3. `res/xml/locales_config.xml` (`en`, `in`) + `android:localeConfig` di `AndroidManifest.xml`.
 4. `Locale.setDefault(...)` saat pilihan diterapkan (untuk `Format`).
-5. Notifikasi worker: ambil string lewat context yang sudah dibungkus locale (`LocaleHelper.wrap(applicationContext)`).
-6. Pengaturan: bagian "Bahasa" dengan 3 radio. Saat dipilih: simpan → terapkan → `recreate()`.
+5. Notifikasi worker: `ScanWorker` membuat Context berbahasa dari prefs `bv_locale` setiap membuat notifikasi (Context Application hanya dibungkus sekali saat proses mulai).
+6. Pengaturan: bagian "Bahasa" dengan 3 radio. Saat dipilih: simpan → terapkan. API < 33 **tanpa `recreate()`** (kedip layar kosong): `LocaleHelper.tagState` memicu `MainActivity` menyusun ulang dengan `contextFor`; API 33+ memakai `LocaleManager`.
 7. Teks baru di `values` + `values-in`.
 
 **Uji**

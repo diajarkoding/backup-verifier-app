@@ -80,3 +80,10 @@ Retry tahap 3 (60 dtk x3), penghapusan per folder di UI, ekspor CSV riwayat lewa
 - Catatan: alur hapus tetap memverifikasi ulang dalam sesinya sendiri, jadi membaca ulang file besar saat hapus.
 - Uji nyata (Realme X, 19 Des 2026, manifest `media` 23.632 entri, scan penuh + verifikasi otomatis): 50.310 file. `PROBABLE_MATCH` 14.161 -> **0**; `VERIFIED` 15.936 (19,02 GB); `NOT_IN_MANIFEST` 33.990 (32.447 `NO_SIZE`, 843 `SAME_SIZE_DIFF_PARTIAL`, 700 `SAME_SIZE_DIFF_HASH`); `EXCLUDED` 383; `CHANGED_SINCE_HASH` 1 (ditunda, baru diubah); `UNREADABLE` 0; `MISMATCH` 0. `tools/verify_scan_db.py` lulus (aturan "VERIFIED <= 48 KiB" diganti: file besar boleh VERIFIED bila SHA-256 penuh cocok; ditambah pemeriksaan konsistensi kode alasan). `sha256sum` langsung di HP untuk 25 file besar acak (seed 7): 25/25 cocok dengan manifest.
 - Efek samping uji: `connectedPersonalDebugAndroidTest` mencopot app dari HP (data app lama hilang); app dipasang ulang (build `personal` debug, bukan benchmark).
+
+## 9. Iterasi 2 selesai dan di-merge (20 Des 2026)
+
+- PR #4 (`fitur-lanjutan` → `main`, 13 commit) sudah di-merge; branch dihapus. Hasil uji di Realme X, perbaikan pasca-uji, dan temuan terbuka: `docs/laporan-I2-P0-P3.md` ("Hasil uji di Realme X"). Rencana uji: `docs/pengujian-iterasi-2.md` (§6).
+- Perubahan perilaku yang perlu diingat: Ringkasan tanpa tombol "Fully verify"; ganti bahasa di API < 33 tanpa `recreate()`; `InputStream.readNBytes(byte[],int,int)` dilarang (API 33, minSdk 29); `monkey` membuka layar Diagnostik, buka app dengan `am start -n com.diajarkoding.backupverifier/.MainActivity`.
+- Keadaan HP: build `personal` debug terbaru terpasang, pindai penuh selesai 20 Des (Belum aman 29.667 file). Dataset `BVTest/i2` sudah terpakai (lihat laporan); siapkan ulang dengan `tools/i2_prepare_device.sh` sebelum uji berikutnya.
+- P5/P6 (backup) tetap ditahan.

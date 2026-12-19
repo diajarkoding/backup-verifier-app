@@ -40,7 +40,7 @@ Diperiksa di `main` @ `007b4cd`, 19 Des 2026.
 - `MainActivity` adalah `ComponentActivity`. **AppCompat tidak ada** di `gradle/libs.versions.toml`.
 - `enableEdgeToEdge()` dipanggil tanpa argumen di `onCreate`. Tema app (`themeMode`) dibaca belakangan di Compose. `res/values/themes.xml` hanya punya satu tema berinduk `android:Theme.Material.Light.NoActionBar`, tanpa varian `values-night`.
 - Satu `Scaffold` + `TopAppBar` global di `AppRoot`, dengan judul dari peta `TITLES`. Tidak ada layar yang punya top bar sendiri.
-- `ResultsScreen` (Ringkasan): kartu 2×2, stepper hari, daftar per folder (Paging), dan tombol verifikasi yang menempel. Kartu non-Belum-aman men-scroll ke daftar folder di halaman yang sama.
+- `ResultsScreen` (Ringkasan): kartu 2×2 dan tombol pindai ulang / CSV. **Tidak ada tombol verifikasi di Ringkasan** (dihapus 20 Des 2026): verifikasi dimulai dari "Verify & review" di halaman kategori dan folder. Kartu membuka halaman kategori.
 - `UnsafeScreen`: banner, `PrimaryScrollableTabRow` per alasan, tombol CSV, lalu **daftar file**. `ReasonTabs` tidak dirender saat tab kosong (pernah crash `IndexOutOfBounds`, diuji di `ReasonTabsTest`).
 - `FolderScreen`: file per folder untuk status `VERIFIED`/`PROBABLE_MATCH` saja, dengan filter `FolderFilter` dan bar bawah yang menempel.
 - Teks UI sudah di `res` di 9 modul (`values` Inggris, `values-in` Indonesia).
@@ -59,7 +59,7 @@ Desain teknis:
 | Topik | Keputusan | Alasan |
 | --- | --- | --- |
 | API 33+ | `LocaleManager.setApplicationLocales()` + `res/xml/locales_config.xml` + `android:localeConfig` di manifest | Bahasa per-app juga muncul di Setelan sistem Android 13+ \[TERVERIFIKASI ulang saat implementasi\] |
-| API 29–32 | Preferensi **sinkron** (SharedPreferences kecil, bukan DataStore yang async) + `attachBaseContext` membungkus `Configuration.setLocale` di `Application` dan `Activity`, lalu `recreate()` | AppCompat tidak dipakai. `AppCompatDelegate.setApplicationLocales` butuh AppCompat, dan AppCompat menambah ukuran APK. Locale harus diketahui sebelum frame pertama |
+| API 29–32 | Preferensi **sinkron** (SharedPreferences kecil, bukan DataStore yang async) + `attachBaseContext` membungkus `Configuration.setLocale` di `Application` dan `Activity`. **Tanpa `recreate()`** (menampilkan layar kosong sesaat): `MainActivity` menyusun ulang Compose dengan Context berbahasa baru lewat `LocaleHelper.tagState` + `contextFor`. `ScanWorker` membaca pilihan terbaru dari prefs saat membuat notifikasi | AppCompat tidak dipakai. `AppCompatDelegate.setApplicationLocales` butuh AppCompat, dan AppCompat menambah ukuran APK. Locale harus diketahui sebelum frame pertama |
 | `Locale.setDefault` | Diset bersamaan dengan pilihan | `Format` membaca `Locale.getDefault()`; tanpa ini, angka tetap berformat bahasa sistem |
 | Alternatif | AppCompat 1.7+ (`setApplicationLocales` + `AppLocalesMetadataHolderService` untuk penyimpanan otomatis) | Lebih sedikit kode. Ditolak kecuali ukuran APK terbukti naik < 300 KB (aturan CI B8.11). `BELUM DIVERIFIKASI` |
 

@@ -1,6 +1,6 @@
 # Rencana uji Iterasi 2 di Realme X (P0–P4)
 
-19 Des 2026 · branch `fitur-lanjutan` · perangkat RMX1903, Android 10 (API 29), serial `8d7034a5`
+19 Des 2026 (hasil 20 Des 2026 di `laporan-I2-P0-P3.md`) · branch `fitur-lanjutan` (sudah di-merge, PR #4) · perangkat RMX1903, Android 10 (API 29), serial `8d7034a5`
 
 Manifest uji: `reports/manifests/takeout_20261219T104700Z.bvm` (dibuat dari `/Users/iskan/Documents/Takeout`: 4.488 entri, 6,26 GB, 0 error). Folder `reports/` tidak ikut git.
 
@@ -134,3 +134,7 @@ Ganti `class` dengan `DeleteFlowTest`, `ResultsQueryTest`, `ReasonTabsTest`. Tes
 ## 5. Pemulihan
 - Kembalikan DB lama (bila perlu): hentikan app, lalu `adb exec-in run-as com.diajarkoding.backupverifier sh -c 'cat > databases/backup_verifier.db' < reports/device-backup/v3-backup_verifier.db` (hanya berguna dengan build lama; build baru akan memigrasi ulang).
 - Bersihkan: kosongkan Sampah dari app; `adb shell rm -r /sdcard/BVTest/i2 /sdcard/Download/takeout_20261219T104700Z.bvm`.
+
+## 6. Hasil pelaksanaan (ringkas)
+
+Rincian dan perbaikan ada di `laporan-I2-P0-P3.md` ("Hasil uji di Realme X"). Lulus: P0, P1 (1.1–1.5), P2 kecuali 2.8/2.9/2.11, P3 termasuk 3.5, P4, instrumentasi 28 tes. Belum diuji: gestur vs 3 tombol, font 200% (2.9), rotasi (2.11), P1.3 dengan bahasa HP yang diubah. Catatan: 1.4 awalnya gagal (notifikasi berbahasa Inggris) dan sudah diperbaiki. Bagian Ringkasan tidak lagi punya tombol "Fully verify"; langkah yang menyebutnya kini dilakukan dari halaman kategori atau folder.
