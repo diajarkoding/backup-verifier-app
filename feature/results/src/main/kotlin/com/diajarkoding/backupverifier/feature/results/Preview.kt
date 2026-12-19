@@ -149,7 +149,12 @@ object PreviewLoader {
     /** Membaca paling banyak [PreviewRules.TEXT_LIMIT] byte pertama; byte yang bukan UTF-8 valid diganti, tidak melempar. */
     private fun text(file: File): PreviewState.Text {
         val buf = ByteArray(PreviewRules.TEXT_LIMIT)
-        val n = file.inputStream().use { it.readNBytes(buf, 0, buf.size) }
+        // readNBytes baru ada di API 33; minSdk 29 butuh loop manual.
+        val n = file.inputStream().use { ins ->
+            var off = 0
+            while (off < buf.size) { val r = ins.read(buf, off, buf.size - off); if (r < 0) break; off += r }
+            off
+        }
         return PreviewState.Text(String(buf, 0, n, Charsets.UTF_8), truncated = file.length() > n)
     }
 }
