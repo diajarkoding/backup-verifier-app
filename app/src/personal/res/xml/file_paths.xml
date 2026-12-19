@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hanya root storage bersama. Folder sampah app ditolak di kode (PreviewRules.shareable) sebelum URI dibuat. -->
+<paths>
+    <external-path name="storage" path="." />
+</paths>

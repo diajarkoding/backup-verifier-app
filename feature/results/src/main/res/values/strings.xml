@@ -129,4 +129,20 @@
     <string name="results_detail_copies_one">1 copy in the backup</string>
     <string name="results_category_info">Choose a folder to see its files. Every file you pick is still fully verified before deletion.</string>
     <string name="results_category_empty">No folders in this category.</string>
+    <string name="results_preview">Preview</string>
+    <string name="results_preview_unavailable">No preview for this file type. Use Open with… to view it in another app.</string>
+    <string name="results_preview_image_desc">Image preview</string>
+    <string name="results_preview_video_desc">Video frame preview</string>
+    <string name="results_preview_pdf_desc">PDF page %1$d</string>
+    <string name="results_preview_duration">Duration %1$s</string>
+    <string name="results_preview_play_elsewhere">Use Open with… to play it in another app.</string>
+    <string name="results_preview_prev">Previous</string>
+    <string name="results_preview_next">Next</string>
+    <string name="results_preview_page">Page %1$d of %2$d</string>
+    <string name="results_preview_truncated">Showing the first 64 KB only.</string>
+    <string name="results_open_with">Open with…</string>
+    <string name="results_share">Share</string>
+    <string name="results_open_chooser">Open file</string>
+    <string name="results_open_no_app">No app on this phone can open this file type. Try Share.</string>
+    <string name="results_open_blocked">This file cannot be shared (missing, or outside shared storage).</string>
 </resources>

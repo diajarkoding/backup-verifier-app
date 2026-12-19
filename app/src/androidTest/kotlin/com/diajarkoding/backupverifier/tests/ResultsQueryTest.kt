@@ -85,7 +85,7 @@ class ResultsQueryTest {
         return rows
     }
 
-    private suspend fun <K : Any, V : Any> loadAll(src: PagingSource<K, V>, first: K?, next: (V) -> Unit = {}): List<V> {
+    private suspend fun <K : Any, V : Any> loadAll(src: PagingSource<K, V>, first: K?): List<V> {
         val out = mutableListOf<V>()
         var page = src.load(PagingSource.LoadParams.Refresh(first, 3, false)) as PagingSource.LoadResult.Page
         out += page.data
