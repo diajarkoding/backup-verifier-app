@@ -92,13 +92,19 @@ private val NAV_DARK_SCRIM = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(LocaleHelper.wrap(newBase))
+    private lateinit var rawBase: android.content.Context
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        rawBase = newBase
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Hanya saat peluncuran pertama: setelah recreate (rotasi, ubah font/tema) intent yang sama TIDAK boleh diimpor ulang.
         if (savedInstanceState == null) handle(intent)
+        LocaleHelper.tagState = LocaleHelper.current(this)
         setContent {
             val sv: SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             val st by sv.state.collectAsStateWithLifecycle()
@@ -112,7 +118,16 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose { }
             }
-            BackupVerifierTheme(darkTheme = dark, dynamicColor = st.dynamicColor) { AppRoot() }
+            // Bahasa diganti tanpa recreate activity: Compose menerima Context yang resources-nya berbahasa baru.
+            // ContextWrapper(this) menjaga findActivity()/launcher tetap jalan; hanya resources yang diganti.
+            val localized = androidx.compose.runtime.remember(LocaleHelper.tagState) { LocaleHelper.contextFor(rawBase, LocaleHelper.tagState) }
+            val ctx = androidx.compose.runtime.remember(localized) {
+                object : android.content.ContextWrapper(this@MainActivity) { override fun getResources() = localized.resources }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalContext provides ctx,
+                androidx.compose.ui.platform.LocalConfiguration provides localized.resources.configuration,
+            ) { BackupVerifierTheme(darkTheme = dark, dynamicColor = st.dynamicColor) { AppRoot() } }
         }
     }
 
