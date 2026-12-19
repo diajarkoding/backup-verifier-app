@@ -7,22 +7,39 @@
 - Satu fase = satu atau beberapa commit Conventional Commits berbahasa Indonesia, mengikuti gaya `git log`. Tanpa atribusi AI.
 - Setiap fase ditutup dengan `./gradlew check`, tes instrumentasi yang terdampak, dan laporan singkat `docs/laporan-I2-P<n>.md` (format sama dengan `laporan-F*.md`).
 - Tes instrumentasi dijalankan dengan `adb install -r` + `adb shell am instrument`, bukan Gradle `connected*AndroidTest`, karena Gradle mencopot app dan data uji (`catatan-pengembangan.md` §3).
-- Fase yang menyentuh penghapusan (P4, P5) wajib menyertakan uji yang membuktikan aturan lama **tidak** melonggar (`DeletionGateTest` tetap lulus tanpa diubah).
+- Fase yang menyentuh penghapusan (P4; P5 bila dibuka) wajib menyertakan uji yang membuktikan aturan lama **tidak** melonggar (`DeletionGateTest` tetap lulus tanpa diubah).
 - Setiap dependensi baru: catat di `docs/VERSIONS.md` dan laporkan selisih ukuran APK.
 
-## 1. Urutan fase
+## 1. Urutan fase menurut prioritas
 
-| Fase | Isi | Permintaan | Bergantung pada | Ukuran relatif \[ASUMSI\] |
-| --- | --- | --- | --- | --- |
-| **P0** | Warna ikon bar sistem mengikuti tema app | 2 | — | S |
-| **P1** | Bahasa id/en/Sistem | 1 | — | M |
-| **P2** | Halaman kategori, folder → file, aksi menempel, top bar menyusut | 3, 5, 6, 9 | P0 (inset) | L |
-| **P3** | Pratinjau dan Buka dengan | 4 | P2 (layar detail) | M |
-| **P4** | Hapus manual Belum aman + migrasi Room v4 | 8 | P2 | M |
-| **P5** | Inti backup + tujuan A (SAF/OTG): template, salin/pindah, checkpoint, manifest | 7 | P4 (migrasi DB berurutan) | XL |
-| **P6** | Tujuan B: agen laptop `bv serve --receive` lewat jaringan yang sama | 7 | Antarmuka `BackupTarget` dari P5 (bukan P5 selesai) | L |
+Urutan dari paling aman ke paling berisiko. Kriteria "aman": tidak menyentuh file pengguna, penghapusan, atau skema database, dan mudah dibatalkan dengan `git revert`.
 
-P0 dan P1 kecil dan berdiri sendiri, jadi dikerjakan dulu agar cepat terasa. P2 adalah restrukturisasi UI terbesar, dan P3/P4 menempel pada layar baru dari P2. Backup ditaruh terakhir karena paling berisiko. P5 dan P6 berjalan **bersamaan** (Q2): begitu antarmuka `BackupTarget` dan kontrak hash baca-ulang di P5 ditetapkan, sisi agen laptop (`tools/bv_serve.py`) dan klien LAN di app bisa dikerjakan paralel dengan tujuan SAF.
+| Prioritas | Fase | Jenis | Isi | Permintaan | Bergantung pada | Risiko ke data | Ukuran \[ASUMSI\] | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **P0** | Perbaikan | Warna ikon bar sistem mengikuti tema app | 2 | — | Tidak ada | S | Siap |
+| 2 | **P1** | Fitur aman | Bahasa id/en/Sistem | 1 | — | Tidak ada (preferensi saja) | M | Siap |
+| 3 | **P2** | Fitur aman | Halaman kategori, folder → file, aksi menempel, top bar menyusut | 3, 5, 6, 9 | P0 (inset) | Rendah: hanya tampilan dan query baca; alur hapus tidak diubah | L | Siap |
+| 4 | **P3** | Fitur aman | Pratinjau dan Buka dengan | 4 | P2 (layar detail) | Rendah: baca saja, `FileProvider` read-only | M | Siap |
+| 5 | **P4** | Fitur berisiko | Hapus manual Belum aman + migrasi Room v4 | 8 | P2 | **Tinggi**: menghapus file tanpa bukti backup, migrasi skema | M | Siap setelah P0–P3 lulus; wajib uji migrasi dan `DeletionGateTest` tanpa diubah |
+| 6 | **P5** | Backup | Inti backup + tujuan A (SAF/OTG): template, salin/pindah, checkpoint, manifest | 7 | P4 (migrasi DB berurutan) | **Kritis**: menulis ke tujuan dan (mode pindah) menghapus sumber | XL | **⛔ JANGAN DIEKSEKUSI DULU** |
+| 7 | **P6** | Backup | Tujuan B: agen laptop `bv serve --receive` lewat jaringan yang sama | 7 | Antarmuka `BackupTarget` dari P5 | **Kritis**: izin `INTERNET`, server di laptop | L | **⛔ JANGAN DIEKSEKUSI DULU** |
+
+### 1.1 Aturan penahanan fitur backup (P5, P6)
+
+- **Jangan** menulis kode, membuat modul `:feature:backup`, menambah izin `INTERNET`, atau membuat migrasi `backup_session`/`backup_item` untuk P5/P6 sampai pengguna memberi lampu hijau tertulis.
+- Spike OTG (Realme X) juga **belum** dijalankan, karena menyentuh storage dan perangkat nyata.
+- PRD §8 dan rencana P5/P6 di bawah tetap dipertahankan sebagai desain, tidak dibuang.
+- Konsekuensi: migrasi Room dari P4 berhenti di **v4**. Migrasi v5 (tabel backup) tidak dibuat.
+- Pertanyaan Q6–Q8 tidak perlu dijawab sebelum fitur backup dibuka.
+
+### 1.2 Alasan urutan
+
+- **P0** adalah bug tampilan yang terisolasi, jadi selesai paling cepat dengan risiko terendah.
+- **P1** menyentuh startup (locale) tetapi tidak menyentuh data.
+- **P2** adalah restrukturisasi UI terbesar. Karena `DeleteScreen` dan `SelectionHolder` tidak diubah, jalur hapus terverifikasi tetap seperti sekarang. P3 dan P4 bergantung pada layar baru dari P2.
+- **P3** hanya membaca file, tetapi baru bermakna setelah layar detail dari P2 stabil.
+- **P4** ditaruh paling akhir di antara fitur yang boleh dieksekusi karena satu-satunya yang menambah kemampuan menghapus file tak terbukti dan mengubah skema DB. Dikerjakan setelah UI stabil agar bisa diuji di layar final.
+- **P5/P6** ditahan (lihat §1.1).
 
 ## 2. P0 — Ikon bar sistem di mode gelap
 
@@ -105,7 +122,9 @@ P0 dan P1 kecil dan berdiri sendiri, jadi dikerjakan dulu agar cepat terasa. P2 
 
 **Uji**: unit `ManualDeletionGateTest` (setiap blok), uji "hapus folder hanya menghapus file Belum aman terindeks, bukan subfolder/file lain", migrasi, rekonsiliasi `PENDING` setelah `am kill`. Instrumentasi alur sampah → pulihkan untuk file manual.
 
-## 7. P5 — Backup ke tujuan SAF/OTG
+## 7. P5 — Backup ke tujuan SAF/OTG  ⛔ DITAHAN, JANGAN DIEKSEKUSI
+
+> Desain saja. Tidak ada kode, modul, izin, migrasi, atau spike perangkat sampai ada persetujuan tertulis (lihat §1.1).
 
 Q2 terjawab: tujuan SAF/OTG dan agen LAN dikerjakan sekaligus (PRD §8.4). Q6, Q7, dan Q8 masih memakai usulan default PRD sampai dijawab.
 
@@ -132,7 +151,9 @@ Q2 terjawab: tujuan SAF/OTG dan agen LAN dikerjakan sekaligus (PRD §8.4). Q6, Q
 
 **Selesai bila**: backup salin dan pindah ke OTG berhasil; manifest di tujuan lolos validasi di HP dan di laptop; tidak ada sumber terhapus tanpa hash baca-ulang yang cocok.
 
-## 8. P6 — Agen laptop di jaringan yang sama
+## 8. P6 — Agen laptop di jaringan yang sama  ⛔ DITAHAN, JANGAN DIEKSEKUSI
+
+> Desain saja, sama seperti P5.
 
 1. `tools/bv_serve.py` (stdlib: `http.server` + `ssl`): `bv serve --receive ROOT`, yang menampilkan QR berisi `host:port`, token sekali pakai, dan fingerprint sertifikat self-signed.
 2. Protokol: `PUT /files/<relpath>` streaming; agen menulis `.bvpart`, `fsync`, rename, menghitung SHA-256 + BVP1 dari disk, lalu mengembalikan JSON. `GET /exists?size=&sha=` untuk melewati file yang sudah ada. Di akhir, agen membuat manifest (logika `bv_ref.py`) dan mengirimkannya ke HP.
@@ -155,4 +176,4 @@ Q2 terjawab: tujuan SAF/OTG dan agen LAN dikerjakan sekaligus (PRD §8.4). Q6, Q
 ## 10. Langkah berikutnya
 
 1. Q1–Q3 sudah terjawab (19 Des 2026). Q4–Q8 memakai usulan default PRD kecuali diubah pengguna.
-2. Mulai P0.
+2. Mulai P0, lalu P1 → P2 → P3 → P4 sesuai prioritas. P5 dan P6 menunggu persetujuan.

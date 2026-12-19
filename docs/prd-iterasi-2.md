@@ -162,6 +162,8 @@ Permintaan ini **berlawanan dengan prinsip inti** (B10, FR-18): file Belum aman 
 
 ## 8. Backup dari HP ke perangkat tujuan — FR-49 s.d. FR-60
 
+> **⛔ DITAHAN (19 Des 2026): jangan dieksekusi.** Bagian ini adalah desain. Implementasi (P5, P6) menunggu persetujuan tertulis pengguna. Item 1–6 dan 8 dikerjakan lebih dulu sesuai prioritas di `plan-iterasi-2.md` §1.
+
 Fitur terbesar di iterasi ini, dan pergeseran produk: app tidak lagi hanya memverifikasi backup buatan pengguna, tetapi juga **membuat** backup. Prinsip yang tidak berubah: **yang membuktikan backup adalah hash isi yang dibaca dari tujuan**, bukan niat menyalin.
 
 ### 8.1 Tujuan backup (transport)
