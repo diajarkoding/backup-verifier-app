@@ -203,7 +203,7 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
             popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) },
             popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
         ) {
-            composable("results") { ResultsScreen(onCategory = { nav.navigate("category/${it.name}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { go("manifest") }, modifier = m) }
+            composable("results") { ResultsScreen(onCategory = { nav.navigate("category/${it.name}") }, onScan = { nav.navigate("scan") }, onManifest = { go("manifest") }, modifier = m) }
             composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(onOpenBatch = { b, mth -> nav.navigate("logdetail/$b/$mth") }, modifier = m) }

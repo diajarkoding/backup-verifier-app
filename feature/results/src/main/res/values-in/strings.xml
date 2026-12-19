@@ -58,8 +58,6 @@
     <string name="results_rescan">Pindai ulang</string>
     <string name="results_unsafe_csv">Belum aman / CSV</string>
     <string name="results_per_folder">Per folder (terbesar dulu)</string>
-    <string name="results_verify_blocked">Hapus diblokir (manifest basi)</string>
-    <string name="results_verify">Verifikasi penuh %1$s</string>
     <string name="results_storage_bar">Bisa dibebaskan %1$s dari %2$s yang dipindai</string>
     <string name="results_new_limit">Batas file baru</string>
     <string name="results_folder_info">Centang file yang ingin diproses. Semua file terpilih tetap diverifikasi penuh lebih dulu sebelum bisa dihapus.</string>
@@ -83,7 +81,7 @@
     <string name="results_detail_hash_desc">SHA-256, 64 karakter. Gunakan tombol Salin hash.</string>
     <string name="results_detail_hashed_at">Dihitung %1$s · berlaku 24 jam</string>
     <string name="results_detail_copy_hash">Salin hash</string>
-    <string name="results_unsafe_banner">File di layar ini tidak bisa dihapus dari app. Backup ulang dulu, lalu buat manifest baru.</string>
+    <string name="results_unsafe_banner">File ini belum aman di backup. Anda bisa menghapusnya manual, tetapi hapus permanen tidak bisa dibatalkan. Backup dulu bila ragu.</string>
     <string name="results_csv_name">belum-aman.csv</string>
     <string name="results_exporting">Mengekspor…</string>
     <string name="results_export_csv">Ekspor semua alasan ke CSV</string>

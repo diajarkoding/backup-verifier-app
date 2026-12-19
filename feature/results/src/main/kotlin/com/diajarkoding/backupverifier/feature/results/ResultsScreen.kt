@@ -60,7 +60,7 @@ internal fun Tone.toBv(): BvTone = when (this) {
 /** Ringkasan (dashboard). Tidak ada tombol hapus langsung: hapus selalu lewat verifikasi penuh. */
 @Composable
 fun ResultsScreen(
-    onCategory: (ResultCategory) -> Unit, onScan: () -> Unit, onVerify: () -> Unit, onManifest: () -> Unit,
+    onCategory: (ResultCategory) -> Unit, onScan: () -> Unit, onManifest: () -> Unit,
     modifier: Modifier = Modifier, vm: ResultsViewModel = hiltViewModel(),
 ) {
     val s by vm.summary.collectAsStateWithLifecycle()
@@ -116,12 +116,6 @@ fun ResultsScreen(
                     }
                 }
             }
-        }
-        if (!s.noScanYet) Surface(tonalElevation = 3.dp) {
-            Button(
-                onClick = onVerify, enabled = !s.manifestBlocked && s.verifyCount > 0,
-                modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-            ) { Text(if (s.manifestBlocked) stringResource(R.string.results_verify_blocked) else stringResource(R.string.results_verify, pluralStringResource(Ds.plurals.bv_files, s.verifyCount.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), Format.count(s.verifyCount)))) }
         }
     }
 }

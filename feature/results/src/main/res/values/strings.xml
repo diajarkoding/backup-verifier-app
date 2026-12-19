@@ -58,8 +58,6 @@
     <string name="results_rescan">Scan again</string>
     <string name="results_unsafe_csv">Not safe / CSV</string>
     <string name="results_per_folder">Per folder (largest first)</string>
-    <string name="results_verify_blocked">Deletion blocked (stale manifest)</string>
-    <string name="results_verify">Fully verify %1$s</string>
     <string name="results_storage_bar">%1$s can be freed out of %2$s scanned</string>
     <string name="results_new_limit">New-file limit</string>
     <string name="results_folder_info">Tick the files you want to process. Every selected file is still fully verified before it can be deleted.</string>
@@ -83,7 +81,7 @@
     <string name="results_detail_hash_desc">SHA-256, 64 characters. Use the Copy hash button.</string>
     <string name="results_detail_hashed_at">Computed %1$s · valid for 24 hours</string>
     <string name="results_detail_copy_hash">Copy hash</string>
-    <string name="results_unsafe_banner">Files on this screen cannot be deleted from the app. Back them up again, then create a new manifest.</string>
+    <string name="results_unsafe_banner">These files are not safely backed up. You can delete them manually, but permanent deletion cannot be undone. Back them up first if you are unsure.</string>
     <string name="results_csv_name">not-safe.csv</string>
     <string name="results_exporting">Exporting…</string>
     <string name="results_export_csv">Export all reasons to CSV</string>

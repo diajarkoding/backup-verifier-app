@@ -37,7 +37,6 @@ enum class Tone { GREEN, YELLOW, NEUTRAL, RED }
     val readyBytes: Long = 0,
     val totalBytes: Long = 0,
     /** Kandidat tahap 3 (siap + kemungkinan cocok) untuk label tombol verifikasi. */
-    val verifyCount: Long = 0,
 )
 
 @Immutable data class ChipUi(val text: UiText, val tone: Tone)
@@ -75,7 +74,6 @@ fun buildSummary(rows: List<StatusAgeCount>, cutoff: Long, days: Int, banner: Ui
         ),
         readyBytes = t[ResultCategory.READY]?.bytes ?: 0,
         totalBytes = t.filterKeys { it != ResultCategory.EXCLUDED }.values.sumOf { it.bytes },
-        verifyCount = (t[ResultCategory.READY]?.files ?: 0) + (t[ResultCategory.PROBABLE]?.files ?: 0),
         excludedText = if (ex > 0) uiPlural(R.plurals.results_excluded, ex.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), Format.count(ex)) else null,
         newFileDays = days,
         banner = banner,
