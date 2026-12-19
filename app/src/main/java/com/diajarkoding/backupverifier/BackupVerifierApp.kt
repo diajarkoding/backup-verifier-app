@@ -12,6 +12,8 @@ class BackupVerifierApp : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var deleteDao: com.diajarkoding.backupverifier.core.data.db.DeleteDao
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(LocaleHelper.wrap(base))
+
     override fun onCreate() {
         super.onCreate()
         // Rekonsiliasi baris deletion_log PENDING saat startup (hanya membaca keadaan file dan menulis log; tidak menyentuh file).

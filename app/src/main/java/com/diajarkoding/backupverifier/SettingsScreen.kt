@@ -40,6 +40,7 @@ import com.diajarkoding.backupverifier.core.designsystem.SectionCard
 import com.diajarkoding.backupverifier.core.designsystem.SectionTitle
 import com.diajarkoding.backupverifier.core.designsystem.Spacing
 import com.diajarkoding.backupverifier.core.designsystem.tabular
+import com.diajarkoding.backupverifier.LocaleHelper.findActivity
 
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltViewModel()) {
@@ -92,6 +93,18 @@ fun SettingsScreen(modifier: Modifier = Modifier, vm: SettingsViewModel = hiltVi
                     SegmentedButton(
                         selected = s.themeMode == k, onClick = { vm.setTheme(k) },
                         shape = SegmentedButtonDefaults.itemShape(i, opts.size),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+            val lctx = LocalContext.current
+            var lang by remember { mutableStateOf(LocaleHelper.current(lctx)) }
+            Text(stringResource(R.string.set_language), style = MaterialTheme.typography.titleSmall)
+            val langs = listOf(LocaleHelper.SYSTEM to R.string.set_language_system, LocaleHelper.ID to R.string.set_language_id, LocaleHelper.EN to R.string.set_language_en)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                langs.forEachIndexed { i, (k, label) ->
+                    SegmentedButton(
+                        selected = lang == k, onClick = { if (lang != k) { lang = k; lctx.findActivity()?.let { LocaleHelper.apply(it, k) } } },
+                        shape = SegmentedButtonDefaults.itemShape(i, langs.size),
                     ) { Text(stringResource(label)) }
                 }
             }
