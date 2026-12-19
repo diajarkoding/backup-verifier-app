@@ -23,13 +23,27 @@ class ScanWorker @AssistedInject constructor(
 
     override suspend fun getForegroundInfo(): ForegroundInfo = info()
 
+    /**
+     * Context Application dibungkus bahasa sekali saat proses mulai; kalau pengguna mengganti bahasa saat proses hidup (API < 33),
+     * teks notifikasi tertinggal. Baca pilihan terbaru dari prefs "bv_locale" (ditulis LocaleHelper) setiap membuat notifikasi.
+     */
+    private fun localized(): Context {
+        if (android.os.Build.VERSION.SDK_INT >= 33) return ctx
+        val tag = ctx.getSharedPreferences("bv_locale", Context.MODE_PRIVATE).getString("tag", "").orEmpty()
+        if (tag != "id" && tag != "en") return ctx
+        val cfg = android.content.res.Configuration(ctx.resources.configuration)
+        cfg.setLocales(android.os.LocaleList(java.util.Locale.forLanguageTag(tag)))
+        return ctx.createConfigurationContext(cfg)
+    }
+
     private fun info(): ForegroundInfo {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.work_channel_scan), NotificationManager.IMPORTANCE_LOW))
+        val lc = localized()
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, lc.getString(R.string.work_channel_scan), NotificationManager.IMPORTANCE_LOW))
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(ctx.getString(R.string.work_notif_title))
-            .setContentText(ctx.getString(R.string.work_notif_text))
+            .setContentTitle(lc.getString(R.string.work_notif_title))
+            .setContentText(lc.getString(R.string.work_notif_text))
             .setOngoing(true).setOnlyAlertOnce(true).build()
         return ForegroundInfo(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
