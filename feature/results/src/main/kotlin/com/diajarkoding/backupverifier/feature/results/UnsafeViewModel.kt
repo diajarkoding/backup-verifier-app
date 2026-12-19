@@ -17,8 +17,6 @@ import com.diajarkoding.backupverifier.core.designsystem.uiPlural
 import com.diajarkoding.backupverifier.core.designsystem.uiText
 import com.diajarkoding.backupverifier.core.data.UnsafeCsvExporter
 import com.diajarkoding.backupverifier.core.data.db.ResultsDao
-import com.diajarkoding.backupverifier.core.data.manifest.ManifestReader
-import com.diajarkoding.backupverifier.core.data.manifest.ManifestRepository
 import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.model.UnsafeReason
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,8 +35,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 @Immutable data class ReasonTab(val reason: UnsafeReason, val title: UiText, val countText: String, val count: Long)
@@ -49,7 +45,6 @@ import kotlinx.coroutines.withContext
 class UnsafeViewModel @Inject constructor(
     @ApplicationContext private val ctx: Context,
     private val dao: ResultsDao,
-    private val manifests: ManifestRepository,
     private val exporter: UnsafeCsvExporter,
 ) : ViewModel() {
     private val selected = MutableStateFlow(UnsafeReason.NOT_IN_MANIFEST)
@@ -66,29 +61,10 @@ class UnsafeViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UnsafeUi(initialTabs(), UnsafeReason.NOT_IN_MANIFEST))
 
-    private val readerLock = Mutex()
-    private var reader: ManifestReader? = null
-    private var readerOpened = false
-
-    /** FR-28: baris MISMATCH yang path-nya juga ada di manifest. Pembaca dibuka sekali, malas. */
-    private suspend fun pathInManifest(rel: String): Boolean = withContext(Dispatchers.IO) {
-        readerLock.withLock {
-            if (!readerOpened) { reader = manifests.openActiveReader(); readerOpened = true }
-            reader?.hasRelPath(rel) == true
-        }
-    }
-
-    val items: Flow<PagingData<UnsafeItemUi>> = selected.flatMapLatest { reason ->
-        Pager(PagingConfig(pageSize = 50, enablePlaceholders = false)) { dao.unsafeByStatus(reason.status) }.flow
-            .map { page ->
-                page.map { r ->
-                    val flag = when (reason) {
-                        UnsafeReason.MISMATCH -> if (pathInManifest(r.relPath)) uiText(R.string.results_flag_other_version) else null
-                        else -> null
-                    }
-                    unsafeItemUi(r.id, r.relPath, r.size, r.lastModified, flag)
-                }
-            }
+    /** Isi tab = daftar folder untuk alasan terpilih; file muncul setelah folder diketuk. */
+    val items: Flow<PagingData<CatFolderUi>> = selected.flatMapLatest { reason ->
+        Pager(PagingConfig(pageSize = 40, enablePlaceholders = false)) { dao.unsafeFolders(reason.status) }.flow
+            .map { page -> page.map(::catFolderUi) }
     }.cachedIn(viewModelScope)
 
     fun select(r: UnsafeReason) { selected.value = r }
@@ -110,8 +86,6 @@ class UnsafeViewModel @Inject constructor(
             ui.update { false to msg }
         }
     }
-
-    override fun onCleared() { reader?.close() }
 
     private fun initialTabs() = UnsafeReason.entries.map { ReasonTab(it, title(it), "0", 0) }.toImmutableList()
 

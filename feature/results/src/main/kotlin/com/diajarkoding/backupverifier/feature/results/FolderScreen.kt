@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -38,6 +40,8 @@ import com.diajarkoding.backupverifier.core.designsystem.asString
 import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.model.Format
 import com.diajarkoding.backupverifier.core.designsystem.Banner
+import com.diajarkoding.backupverifier.core.designsystem.BottomActionBar
+import com.diajarkoding.backupverifier.core.designsystem.BvCollapsingScaffold
 import com.diajarkoding.backupverifier.core.designsystem.BvTone
 import com.diajarkoding.backupverifier.core.designsystem.Spacing
 import com.diajarkoding.backupverifier.core.designsystem.StatusChip
@@ -45,14 +49,26 @@ import com.diajarkoding.backupverifier.core.designsystem.tabular
 
 /** Daftar file per folder dengan seleksi. Default tidak ada yang terpilih; tidak ada thumbnail (performa daftar). */
 @Composable
-fun FolderScreen(onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Modifier = Modifier, vm: FolderViewModel = hiltViewModel()) {
+fun FolderScreen(onBack: () -> Unit, onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Modifier = Modifier, vm: FolderViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val rows = vm.rows.collectAsLazyPagingItems()
     val filter by vm.filter.collectAsStateWithLifecycle()
-    Column(modifier) {
-        LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Spacing.lg)) {
+    BvCollapsingScaffold(
+        title = s.title.asString(), onBack = onBack, modifier = modifier,
+        bottomBar = {
+            BottomActionBar {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.results_selected, s.selectedCount), style = MaterialTheme.typography.titleSmall.tabular())
+                    Text(s.selectedBytesText, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (s.selectedCount > 0) TextButton(onClick = vm::clear) { Text(stringResource(Ds.string.bv_cancel)) }
+                Button(onClick = onVerify, enabled = s.selectedCount > 0) { Text(stringResource(R.string.results_verify_review)) }
+            }
+        },
+    ) { pad ->
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + Spacing.lg)) {
             item(key = "info", contentType = "info") {
-                Banner(stringResource(R.string.results_folder_info), BvTone.Pending, Modifier.padding(Spacing.screenPadding), title = s.title.asString())
+                Banner(stringResource(R.string.results_folder_info), BvTone.Pending, Modifier.padding(Spacing.screenPadding))
             }
             item(key = "filters", contentType = "filters") {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.screenPadding), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -72,16 +88,6 @@ fun FolderScreen(onOpenFile: (Long) -> Unit, onVerify: () -> Unit, modifier: Mod
                     is FolderRowUi.File -> FileRow(r, r.id in s.selectedIds, onToggle = { vm.toggle(r) }, onOpen = { onOpenFile(r.id) })
                     null -> Unit
                 }
-            }
-        }
-        Surface(tonalElevation = 3.dp) {
-            Row(Modifier.fillMaxWidth().padding(Spacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.results_selected, s.selectedCount), style = MaterialTheme.typography.titleSmall.tabular())
-                    Text(s.selectedBytesText, style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (s.selectedCount > 0) TextButton(onClick = vm::clear) { Text(stringResource(Ds.string.bv_cancel)) }
-                Button(onClick = onVerify, enabled = s.selectedCount > 0) { Text(stringResource(R.string.results_verify_review)) }
             }
         }
     }

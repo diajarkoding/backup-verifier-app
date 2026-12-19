@@ -58,7 +58,9 @@ import com.diajarkoding.backupverifier.feature.log.LogDetailScreen
 import com.diajarkoding.backupverifier.feature.log.LogScreen
 import com.diajarkoding.backupverifier.feature.manifest.ImportIntentBus
 import com.diajarkoding.backupverifier.feature.manifest.ManifestScreen
+import com.diajarkoding.backupverifier.feature.results.CategoryScreen
 import com.diajarkoding.backupverifier.feature.results.FileDetailScreen
+import com.diajarkoding.backupverifier.feature.results.UnsafeFilesScreen
 import com.diajarkoding.backupverifier.feature.results.FolderScreen
 import com.diajarkoding.backupverifier.feature.results.ResultsScreen
 import com.diajarkoding.backupverifier.feature.results.UnsafeScreen
@@ -75,10 +77,13 @@ private val TOP = listOf(
     Dest("log", R.string.nav_log, BvIcons.History),
 )
 
+/** Rute dengan top bar sendiri (BvCollapsingScaffold). */
+private val OWN_BAR = listOf("category/", "unsafe", "folder")
+
 private val TITLES = mapOf(
     "results" to R.string.nav_results, "manifest" to R.string.nav_manifest, "trash" to R.string.nav_trash, "log" to R.string.nav_log,
     "scan" to R.string.title_scan, "settings" to Ds.string.bv_settings, "logdetail/{batch}/{method}" to R.string.title_batch, "folder?dir={dir}" to R.string.title_pick_files,
-    "file/{id}" to R.string.title_file_detail, "unsafe" to R.string.title_unsafe, "delete" to R.string.title_delete, "result/{batch}" to R.string.title_result,
+    "file/{id}" to R.string.title_file_detail, "delete" to R.string.title_delete, "result/{batch}" to R.string.title_result,
 )
 
 // Scrim navigasi 3 tombol (nilai bawaan enableEdgeToEdge); navigasi gestur transparan.
@@ -161,10 +166,13 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
     // Dari layar non-tab (mis. Hasil): buang layar di atas Ringkasan, JANGAN simpan state-nya (kalau disimpan, tab Ringkasan
     // nanti memulihkan layar Hasil itu).
     fun go(r: String) = nav.navigate(r) { popUpTo("results"); launchSingleTop = true }
+    // Layar kategori/daftar memegang top bar dan inset sendiri (top bar menyusut saat scroll); Scaffold ini lalu tidak boleh menambah inset.
+    val ownBar = route != null && OWN_BAR.any { route.startsWith(it) }
     Scaffold(
         Modifier.fillMaxSize(),
+        contentWindowInsets = if (ownBar) androidx.compose.foundation.layout.WindowInsets(0) else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
         topBar = {
-            TopAppBar(
+            if (!ownBar) TopAppBar(
                 title = { Text(stringResource(TITLES[route] ?: R.string.app_name)) },
                 actions = { if (route == "results") IconButton(onClick = { nav.navigate("settings") }) { Icon(BvIcons.Settings, contentDescription = stringResource(Ds.string.bv_settings)) } },
                 navigationIcon = { if (!isTop && route != null) IconButton(onClick = { nav.popBackStack() }) { Icon(BvIcons.Back, contentDescription = stringResource(Ds.string.bv_back)) } },
@@ -195,17 +203,33 @@ private fun AppRoot(home: HomeViewModel = hiltViewModel()) {
             popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) },
             popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
         ) {
-            composable("results") { ResultsScreen(onUnsafe = { nav.navigate("unsafe") }, onFolder = { nav.navigate("folder?dir=${android.net.Uri.encode(it)}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { go("manifest") }, modifier = m) }
+            composable("results") { ResultsScreen(onCategory = { nav.navigate("category/${it.name}") }, onScan = { nav.navigate("scan") }, onVerify = { nav.navigate("delete") }, onManifest = { go("manifest") }, modifier = m) }
             composable("manifest") { ManifestScreen(onScan = { nav.navigate("scan") }, modifier = m) }
             composable("trash") { TrashScreen(m) }
             composable("log") { LogScreen(onOpenBatch = { b, mth -> nav.navigate("logdetail/$b/$mth") }, modifier = m) }
             composable("logdetail/{batch}/{method}") { LogDetailScreen(m) }
             composable("scan") { ScanScreen(m) }
-            composable("unsafe") { UnsafeScreen(onOpen = { nav.navigate("file/$it") }, modifier = m) }
-            composable("file/{id}", arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType })) { FileDetailScreen(m) }
-            composable("folder?dir={dir}", arguments = listOf(androidx.navigation.navArgument("dir") { type = androidx.navigation.NavType.StringType; defaultValue = "" })) {
-                FolderScreen(onOpenFile = { nav.navigate("file/$it") }, onVerify = { nav.navigate("delete") }, modifier = m)
+            composable("category/UNSAFE") {
+                UnsafeScreen(onBack = { nav.popBackStack() }, onFolder = { dir, reason -> nav.navigate("unsafefolder?dir=${android.net.Uri.encode(dir)}&reason=${reason.name}") })
             }
+            composable("category/{cat}", arguments = listOf(androidx.navigation.navArgument("cat") { type = androidx.navigation.NavType.StringType })) {
+                CategoryScreen(onBack = { nav.popBackStack() }, onFolder = { dir, cat -> nav.navigate("folder?dir=${android.net.Uri.encode(dir)}&cat=${cat.name}") }, onVerify = { nav.navigate("delete") })
+            }
+            composable(
+                "unsafefolder?dir={dir}&reason={reason}",
+                arguments = listOf(
+                    androidx.navigation.navArgument("dir") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+                    androidx.navigation.navArgument("reason") { type = androidx.navigation.NavType.StringType; defaultValue = "NOT_IN_MANIFEST" },
+                ),
+            ) { UnsafeFilesScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate("file/$it") }) }
+            composable("file/{id}", arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.LongType })) { FileDetailScreen(m) }
+            composable(
+                "folder?dir={dir}&cat={cat}",
+                arguments = listOf(
+                    androidx.navigation.navArgument("dir") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+                    androidx.navigation.navArgument("cat") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+                ),
+            ) { FolderScreen(onBack = { nav.popBackStack() }, onOpenFile = { nav.navigate("file/$it") }, onVerify = { nav.navigate("delete") }) }
             composable("settings") { SettingsScreen(m) }
             composable("delete") { DeleteScreen(onResult = { b -> nav.navigate("result/$b") { popUpTo("delete") { inclusive = true } } }, modifier = m) }
             composable("result/{batch}", arguments = listOf(androidx.navigation.navArgument("batch") { type = androidx.navigation.NavType.StringType })) {

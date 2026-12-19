@@ -42,6 +42,7 @@ enum class Tone { GREEN, YELLOW, NEUTRAL, RED }
 
 @Immutable data class ChipUi(val text: UiText, val tone: Tone)
 @Immutable data class FolderUi(val key: String, val title: UiText, val totalText: UiText, val chips: ImmutableList<ChipUi>)
+@Immutable data class CatFolderUi(val key: String, val title: UiText, val detail: UiText)
 @Immutable data class UnsafeItemUi(val id: Long, val path: UiText, val detail: UiText, val flag: UiText?)
 
 /** Total per kategori. Satu-satunya tempat status -> kategori adalah ResultRules.categoryOf. */
@@ -102,4 +103,10 @@ fun unsafeItemUi(id: Long, relPath: String, size: Long, lastModified: Long, flag
     id = id, path = if (relPath.isEmpty()) uiText(R.string.results_root) else relPath.asUiText(),
     detail = if (lastModified > 0) uiText(R.string.results_unsafe_detail, Format.bytes(size), dateFmt().format(Instant.ofEpochMilli(lastModified))) else Format.bytes(size).asUiText(),
     flag = flag,
+)
+
+fun catFolderUi(r: com.diajarkoding.backupverifier.core.data.db.CategoryFolderRow) = CatFolderUi(
+    key = r.folder,
+    title = if (r.folder.isEmpty()) uiText(R.string.results_root) else r.folder.asUiText(),
+    detail = uiText(R.string.results_folder_total, uiFiles(r.n), Format.bytes(r.bytes)),
 )

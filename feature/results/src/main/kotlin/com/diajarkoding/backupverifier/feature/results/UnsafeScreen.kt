@@ -29,6 +29,8 @@ import androidx.compose.ui.res.pluralStringResource
 import com.diajarkoding.backupverifier.core.designsystem.asString
 import com.diajarkoding.backupverifier.core.designsystem.R as Ds
 import com.diajarkoding.backupverifier.core.designsystem.Banner
+import com.diajarkoding.backupverifier.core.designsystem.BottomActionBar
+import com.diajarkoding.backupverifier.core.designsystem.BvCollapsingScaffold
 import com.diajarkoding.backupverifier.core.designsystem.BvTone
 import com.diajarkoding.backupverifier.core.designsystem.ScreenPadding
 import com.diajarkoding.backupverifier.core.designsystem.SectionCard
@@ -38,21 +40,42 @@ import com.diajarkoding.backupverifier.core.designsystem.tabular
 import com.diajarkoding.backupverifier.core.model.UnsafeReason
 import kotlinx.collections.immutable.ImmutableList
 
+/** Belum aman: tab per alasan; isi tab = folder terakhir. Ekspor CSV menempel di bawah. */
 @Composable
-fun UnsafeScreen(onOpen: (Long) -> Unit, modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewModel()) {
+fun UnsafeScreen(onBack: () -> Unit, onFolder: (dir: String, reason: UnsafeReason) -> Unit, modifier: Modifier = Modifier, vm: UnsafeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val items = vm.items.collectAsLazyPagingItems()
+    val folders = vm.items.collectAsLazyPagingItems()
     val csvName = stringResource(R.string.results_csv_name)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.export(uri) }
-    Column(modifier) {
-        Banner(stringResource(R.string.results_unsafe_banner), BvTone.Unsafe, Modifier.padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm))
-        ReasonTabs(s.tabs, s.selected, vm::select)
-        Button(
-            onClick = { create.launch(csvName) }, enabled = !s.exporting && s.tabs.any { it.count > 0 },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
-        ) { Text(stringResource(if (s.exporting) R.string.results_exporting else R.string.results_export_csv)) }
-        s.message?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Spacing.screenPadding)) }
-        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    BvCollapsingScaffold(
+        title = stringResource(R.string.results_card_unsafe), onBack = onBack, modifier = modifier,
+        tabs = { ReasonTabs(s.tabs, s.selected, vm::select) },
+        bottomBar = {
+            BottomActionBar {
+                Button(
+                    onClick = { create.launch(csvName) }, enabled = !s.exporting && s.tabs.any { it.count > 0 },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(if (s.exporting) R.string.results_exporting else R.string.results_export_csv)) }
+            }
+        },
+    ) { pad ->
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = pad.plusScreen(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            item(key = "banner", contentType = "banner") { Banner(stringResource(R.string.results_unsafe_banner), BvTone.Unsafe) }
+            s.message?.let { m -> item(key = "msg", contentType = "msg") { Text(m.asString(), style = MaterialTheme.typography.bodySmall) } }
+            items(count = folders.itemCount, key = folders.itemKey { it.key }, contentType = folders.itemContentType { "folder" }) { i ->
+                folders[i]?.let { f -> CatFolderItem(f, onClick = { onFolder(f.key, s.selected) }) }
+            }
+        }
+    }
+}
+
+/** File "Belum aman" di satu folder (untuk satu alasan). Ketuk file -> detail. */
+@Composable
+fun UnsafeFilesScreen(onBack: () -> Unit, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, vm: UnsafeFilesViewModel = hiltViewModel()) {
+    val items = vm.items.collectAsLazyPagingItems()
+    BvCollapsingScaffold(title = vm.title.asString(), onBack = onBack, modifier = modifier) { pad ->
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = pad.plusScreen(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            item(key = "banner", contentType = "banner") { Banner(stringResource(R.string.results_unsafe_banner), BvTone.Unsafe) }
             items(count = items.itemCount, key = items.itemKey { it.id }, contentType = items.itemContentType { "unsafe" }) { i ->
                 items[i]?.let {
                     SectionCard(Modifier.clickable { onOpen(it.id) }) {

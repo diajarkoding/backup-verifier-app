@@ -177,6 +177,20 @@ interface ResultsDao {
     @Query("SELECT id, relPath, size, lastModified, status FROM local_file WHERE status = :status ORDER BY size DESC, id ASC")
     fun unsafeByStatus(status: FileStatus): PagingSource<Int, UnsafeRow>
 
+    /** Folder terakhir yang memuat file satu kategori (status + rentang mtime dari ResultRules.filterFor), terbesar dulu. */
+    @Query(
+        "SELECT parentDir AS folder, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file " +
+            "WHERE status IN (:statuses) AND lastModified >= :minMtime AND lastModified < :maxMtime GROUP BY parentDir ORDER BY bytes DESC, parentDir ASC",
+    )
+    fun categoryFolders(statuses: List<String>, minMtime: Long, maxMtime: Long): PagingSource<Int, CategoryFolderRow>
+
+    /** Folder untuk satu alasan "Belum aman". */
+    @Query("SELECT parentDir AS folder, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM local_file WHERE status = :status GROUP BY parentDir ORDER BY bytes DESC, parentDir ASC")
+    fun unsafeFolders(status: FileStatus): PagingSource<Int, CategoryFolderRow>
+
+    @Query("SELECT id, relPath, size, lastModified, status FROM local_file WHERE status = :status AND parentDir = :folder ORDER BY size DESC, id ASC")
+    fun unsafeInFolder(status: FileStatus, folder: String): PagingSource<Int, UnsafeRow>
+
     /** Untuk ekspor CSV: keyset per id, tidak memuat semua baris sekaligus. */
     @Query("SELECT id, relPath, size, status FROM local_file WHERE status IN (:statuses) AND id > :afterId ORDER BY id ASC LIMIT :limit")
     suspend fun unsafeBatch(statuses: List<FileStatus>, afterId: Long, limit: Int): List<UnsafeExportRow>

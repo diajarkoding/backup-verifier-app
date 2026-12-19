@@ -78,7 +78,7 @@ class FolderViewModel @Inject constructor(
 
     private val cutoffs: Flow<Long> = settings.newFileDays.map { ResultRules.cutoff(System.currentTimeMillis(), it).also { c -> cutoff = c } }
 
-    private val _filter = kotlinx.coroutines.flow.MutableStateFlow(FolderFilter.ALL)
+    private val _filter = kotlinx.coroutines.flow.MutableStateFlow(when (saved.get<String>("cat")) { "READY" -> FolderFilter.READY; "RECENT" -> FolderFilter.RECENT; "PROBABLE" -> FolderFilter.PROBABLE; else -> FolderFilter.ALL })
     val filter: StateFlow<FolderFilter> = _filter
     fun setFilter(f: FolderFilter) { _filter.value = f }
 

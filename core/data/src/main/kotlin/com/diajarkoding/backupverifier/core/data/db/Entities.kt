@@ -111,6 +111,8 @@ data class FolderRow(
     val totalFiles: Long, val totalBytes: Long,
 )
 
+/** Folder terakhir beserta jumlah/ukuran file satu kategori (halaman kategori, folder dulu baru file). */
+data class CategoryFolderRow(val folder: String, val n: Long, val bytes: Long)
 data class UnsafeRow(val id: Long, val relPath: String, val size: Long, val lastModified: Long, val status: FileStatus)
 data class UnsafeExportRow(val id: Long, val relPath: String, val size: Long, val status: FileStatus)
 

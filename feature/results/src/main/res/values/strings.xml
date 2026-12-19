@@ -127,4 +127,6 @@
     <string name="results_note_probable">Same size and same start, middle and end (3 × 16 KiB). The rest of the file has not been compared, so it is NOT safe to delete yet. Full SHA-256 verification decides.</string>
     <string name="results_detail_copies">%1$d copies in the backup</string>
     <string name="results_detail_copies_one">1 copy in the backup</string>
+    <string name="results_category_info">Choose a folder to see its files. Every file you pick is still fully verified before deletion.</string>
+    <string name="results_category_empty">No folders in this category.</string>
 </resources>

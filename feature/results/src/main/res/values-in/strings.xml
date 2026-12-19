@@ -121,4 +121,6 @@
     <string name="results_note_probable">Ukuran sama dan bagian awal, tengah, akhir sama (3 × 16 KiB). Bagian lain belum dibandingkan, jadi BELUM aman dihapus. SHA-256 penuh yang menentukan.</string>
     <string name="results_detail_copies">%1$d salinan di backup</string>
     <string name="results_detail_copies_one">1 salinan di backup</string>
+    <string name="results_category_info">Pilih folder untuk melihat file di dalamnya. Setiap file yang dipilih tetap diverifikasi penuh sebelum dihapus.</string>
+    <string name="results_category_empty">Tidak ada folder di kategori ini.</string>
 </resources>
