@@ -145,4 +145,20 @@
     <string name="results_open_chooser">Open file</string>
     <string name="results_open_no_app">No app on this phone can open this file type. Try Share.</string>
     <string name="results_open_blocked">This file cannot be shared (missing, or outside shared storage).</string>
+    <string name="results_manual_action">Delete manually</string>
+    <string name="results_manual_all_in_folder">All in folder</string>
+    <string name="results_manual_title">Delete without backup proof?</string>
+    <string name="results_manual_warning">These files are NOT in your backup. They cannot be recovered if you delete them permanently. Back them up first if you are unsure.</string>
+    <string name="results_manual_summary">%1$s · %2$s</string>
+    <string name="results_manual_more">and %1$s more</string>
+    <string name="results_manual_trash">Move to app Trash</string>
+    <string name="results_manual_trash_note">You can restore them from the Trash tab.</string>
+    <string name="results_manual_permanent">Delete permanently</string>
+    <string name="results_manual_permanent_note">Gone for good. Cannot be undone.</string>
+    <string name="results_manual_type">Type %1$s to confirm</string>
+    <string name="results_manual_running">Deleting… %1$d of %2$d</string>
+    <string name="results_manual_do_trash">Move to Trash</string>
+    <string name="results_manual_do_permanent">Delete permanently</string>
+    <string name="results_manual_result">Manual delete finished: %1$d done, %2$d failed, %3$d skipped (changed).</string>
+    <string name="results_manual_refused">Manual delete refused: %1$s</string>
 </resources>

@@ -164,7 +164,7 @@ class ResultsQueryTest {
         raw.version = 1
         raw.close()
 
-        val room = Room.databaseBuilder(inst.targetContext, AppDb::class.java, name).addMigrations(MIGRATION_1_2, com.diajarkoding.backupverifier.core.data.db.MIGRATION_2_3).build()
+        val room = Room.databaseBuilder(inst.targetContext, AppDb::class.java, name).addMigrations(MIGRATION_1_2, com.diajarkoding.backupverifier.core.data.db.MIGRATION_2_3, com.diajarkoding.backupverifier.core.data.db.MIGRATION_3_4).build()
         try {
             assertEquals(0, room.scanDao().allFiles().size)
             assertEquals(0, room.scanDao().doneDirs(1).size)

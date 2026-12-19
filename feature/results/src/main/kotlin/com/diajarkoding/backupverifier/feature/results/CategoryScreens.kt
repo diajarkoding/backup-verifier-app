@@ -47,10 +47,11 @@ internal fun PaddingValues.plusScreen(): PaddingValues {
 
 /** Satu folder di halaman kategori. Mengetuknya membuka daftar file folder itu. */
 @Composable
-internal fun CatFolderItem(f: CatFolderUi, onClick: () -> Unit) {
+internal fun CatFolderItem(f: CatFolderUi, onClick: () -> Unit, onManualDelete: (() -> Unit)? = null) {
     SectionCard(Modifier.clickable(onClick = onClick)) {
         Text(f.title.asString(), style = MaterialTheme.typography.titleSmall)
         Text(f.detail.asString(), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (onManualDelete != null) androidx.compose.material3.TextButton(onClick = onManualDelete) { Text(stringResource(R.string.results_manual_action)) }
     }
 }
 

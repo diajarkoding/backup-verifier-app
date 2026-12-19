@@ -20,16 +20,17 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** File "Belum aman" di satu folder untuk satu alasan. Argumen rute: `dir`, `reason` (nama [UnsafeReason]). */
 @HiltViewModel
-class UnsafeFilesViewModel @Inject constructor(private val dao: ResultsDao, private val manifests: ManifestRepository, saved: SavedStateHandle) : ViewModel() {
-    private val folder: String = saved.get<String>("dir").orEmpty()
+class UnsafeFilesViewModel @Inject constructor(private val dao: ResultsDao, private val manifests: ManifestRepository, private val saved: SavedStateHandle) : ViewModel() {
+    private val folderArg: String = saved.get<String>("dir").orEmpty()
     val reason: UnsafeReason = runCatching { UnsafeReason.valueOf(saved.get<String>("reason").orEmpty()) }.getOrDefault(UnsafeReason.NOT_IN_MANIFEST)
-    val title: UiText = if (folder.isEmpty()) uiText(R.string.results_root) else folder.asUiText()
+    val title: UiText = if (folderArg.isEmpty()) uiText(R.string.results_root) else folderArg.asUiText()
 
     private val readerLock = Mutex()
     private var reader: ManifestReader? = null
@@ -43,13 +44,20 @@ class UnsafeFilesViewModel @Inject constructor(private val dao: ResultsDao, priv
         }
     }
 
-    val items: Flow<PagingData<UnsafeItemUi>> = Pager(PagingConfig(pageSize = 50, enablePlaceholders = false)) { dao.unsafeInFolder(reason.status, folder) }.flow
+    val items: Flow<PagingData<UnsafeItemUi>> = Pager(PagingConfig(pageSize = 50, enablePlaceholders = false)) { dao.unsafeInFolder(reason.status, folderArg) }.flow
         .map { page: PagingData<com.diajarkoding.backupverifier.core.data.db.UnsafeRow> ->
             page.map { r ->
                 val flag = if (reason == UnsafeReason.MISMATCH && pathInManifest(r.relPath)) uiText(R.string.results_flag_other_version) else null
                 unsafeItemUi(r.id, r.relPath, r.size, r.lastModified, flag)
             }
         }.cachedIn(viewModelScope)
+
+    /** Pilihan eksplisit file untuk hapus manual (default kosong). */
+    private val _selected = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
+    val selected: kotlinx.coroutines.flow.StateFlow<Set<Long>> = _selected
+    fun toggle(id: Long) = _selected.update { if (id in it) it - id else it + id }
+    fun clearSelection() { _selected.value = emptySet() }
+    val folder: String get() = folderArg
 
     override fun onCleared() { reader?.close() }
 }

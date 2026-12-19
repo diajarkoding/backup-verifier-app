@@ -139,4 +139,20 @@
     <string name="results_open_chooser">Buka file</string>
     <string name="results_open_no_app">Tidak ada app di HP ini yang bisa membuka jenis file ini. Coba Bagikan.</string>
     <string name="results_open_blocked">File ini tidak bisa dibagikan (hilang, atau di luar storage bersama).</string>
+    <string name="results_manual_action">Hapus manual</string>
+    <string name="results_manual_all_in_folder">Semua di folder</string>
+    <string name="results_manual_title">Hapus tanpa bukti backup?</string>
+    <string name="results_manual_warning">File ini TIDAK ada di backup. Jika dihapus permanen, tidak bisa dipulihkan. Backup dulu bila ragu.</string>
+    <string name="results_manual_summary">%1$s · %2$s</string>
+    <string name="results_manual_more">dan %1$s lainnya</string>
+    <string name="results_manual_trash">Pindah ke Sampah app</string>
+    <string name="results_manual_trash_note">Bisa dipulihkan dari tab Sampah.</string>
+    <string name="results_manual_permanent">Hapus permanen</string>
+    <string name="results_manual_permanent_note">Hilang selamanya. Tidak bisa dibatalkan.</string>
+    <string name="results_manual_type">Ketik %1$s untuk konfirmasi</string>
+    <string name="results_manual_running">Menghapus… %1$d dari %2$d</string>
+    <string name="results_manual_do_trash">Pindah ke Sampah</string>
+    <string name="results_manual_do_permanent">Hapus permanen</string>
+    <string name="results_manual_result">Hapus manual selesai: %1$d berhasil, %2$d gagal, %3$d dilewati (berubah).</string>
+    <string name="results_manual_refused">Hapus manual ditolak: %1$s</string>
 </resources>

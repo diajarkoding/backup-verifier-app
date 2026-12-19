@@ -40,7 +40,7 @@ sealed interface LogRowUi {
     @Immutable data class Month(val title: String) : LogRowUi
     @Immutable data class Batch(
         val key: String, val batchId: String, val methodName: String, val title: UiText, val subtitle: UiText,
-        val chip: UiText, val problem: Boolean, val bytesText: String, val monthKey: String,
+        val chip: UiText, val problem: Boolean, val bytesText: String, val monthKey: String, val manual: Boolean = false,
     ) : LogRowUi
 }
 
@@ -79,7 +79,7 @@ class LogViewModel @Inject constructor(
             LogRowUi.Batch(
                 key = r.batchId + r.method.name, batchId = r.batchId, methodName = r.method.name, title = uiText(R.string.log_batch_title, fmt.format(date), method),
                 subtitle = uiText(R.string.log_batch_subtitle, r.samplePath.substringBeforeLast('/', "").substringAfter("/storage/emulated/0/").takeIf { it.isNotEmpty() }?.asUiText() ?: uiText(R.string.log_root), uiFiles(r.n), r.batchId),
-                chip = chip, problem = problem || r.pending > 0, bytesText = Format.bytes(r.bytes), monthKey = monthFmt.format(date),
+                chip = chip, problem = problem || r.pending > 0, bytesText = Format.bytes(r.bytes), monthKey = monthFmt.format(date), manual = r.manual > 0,
             )
         }
     }.map { p ->
@@ -99,7 +99,7 @@ class LogViewModel @Inject constructor(
     }
 }
 
-@Immutable data class LogItemUi(val id: Long, val path: String, val outcome: UiText, val detail: String, val sha: String, val isProblem: Boolean)
+@Immutable data class LogItemUi(val id: Long, val path: String, val outcome: UiText, val detail: String, val sha: String, val isProblem: Boolean, val manual: Boolean = false)
 
 @HiltViewModel
 class LogDetailViewModel @Inject constructor(dao: DeleteDao, saved: androidx.lifecycle.SavedStateHandle) : ViewModel() {
@@ -113,7 +113,7 @@ class LogDetailViewModel @Inject constructor(dao: DeleteDao, saved: androidx.lif
             LogItemUi(
                 r.id, r.originalPath.substringAfterLast("/storage/emulated/0/"), outcome,
                 "${fmt.format(Date(r.completedAt ?: r.requestedAt))} · ${Format.bytes(r.size)}" + (r.error?.let { "\n$it" } ?: ""),
-                r.sha256.joinToString("") { "%02x".format(it) }.chunked(4).joinToString(" "), r.outcome != DeleteOutcome.OK,
+                r.sha256?.joinToString("") { "%02x".format(it) }?.chunked(4)?.joinToString(" ").orEmpty(), r.outcome != DeleteOutcome.OK, r.kind == com.diajarkoding.backupverifier.core.model.DeleteKind.MANUAL_UNVERIFIED,
             )
         }
     }.cachedIn(viewModelScope)

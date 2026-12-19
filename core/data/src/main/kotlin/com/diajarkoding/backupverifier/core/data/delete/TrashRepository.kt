@@ -70,7 +70,7 @@ class TrashRepository(
         DeletionLogEntity(
             batchId = src.batchId, originalPath = src.originalPath, trashPath = src.trashPath, size = src.size, sha256 = src.sha256,
             manifestId = src.manifestId, manifestRelPath = src.manifestRelPath, method = method, requestedAt = clock(),
-            completedAt = null, outcome = DeleteOutcome.PENDING, error = null,
+            completedAt = null, outcome = DeleteOutcome.PENDING, error = null, kind = src.kind,
         ),
     )
 

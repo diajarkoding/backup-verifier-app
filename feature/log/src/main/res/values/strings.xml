@@ -23,4 +23,5 @@
     <string name="log_export">Export history to CSV</string>
     <string name="log_empty">No deletions yet.</string>
     <string name="log_csv_name">deletion-history.csv</string>
+    <string name="log_manual_chip">Manual · no backup proof</string>
 </resources>

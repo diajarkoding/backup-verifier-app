@@ -211,7 +211,8 @@ interface DeleteDao {
     @Query(
         "SELECT batchId, method, MIN(requestedAt) AS at, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes, " +
             "SUM(CASE WHEN outcome = 'FAILED' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN outcome = 'SKIPPED_CHANGED' THEN 1 ELSE 0 END) AS skipped, " +
-            "SUM(CASE WHEN outcome = 'PENDING' THEN 1 ELSE 0 END) AS pending, MIN(originalPath) AS samplePath FROM deletion_log " +
+            "SUM(CASE WHEN outcome = 'PENDING' THEN 1 ELSE 0 END) AS pending, MIN(originalPath) AS samplePath, " +
+            "SUM(CASE WHEN kind = 'MANUAL_UNVERIFIED' THEN 1 ELSE 0 END) AS manual FROM deletion_log " +
             "WHERE (:filter = 0 OR (:filter = 1 AND method = 'TRASH') OR (:filter = 2 AND method = 'DELETE_PERMANENT') OR (:filter = 3 AND outcome IN ('FAILED','SKIPPED_CHANGED'))) " +
             "GROUP BY batchId, method ORDER BY MAX(id) DESC",
     )
@@ -310,4 +311,13 @@ interface DeleteDao {
     suspend fun updateStage3(path: String, status: FileStatus, full: ByteArray?, at: Long?, rel: String?, mid: Long?, error: String?)
 
     @Query("DELETE FROM local_file WHERE path = :path") suspend fun deleteLocalByPath(path: String)
+
+    // ---- hapus manual (file Belum aman)
+    @Query("SELECT path, size, lastModified, status FROM local_file WHERE status IN (:statuses) AND parentDir = :folder AND path > :afterPath ORDER BY path ASC LIMIT :limit")
+    suspend fun manualByFolder(statuses: List<FileStatus>, folder: String, afterPath: String, limit: Int): List<ManualCandidate>
+
+    @Query("SELECT path, size, lastModified, status FROM local_file WHERE status IN (:statuses) AND id IN (:ids) ORDER BY path ASC")
+    suspend fun manualByIds(statuses: List<FileStatus>, ids: List<Long>): List<ManualCandidate>
+
+    @Query("SELECT status FROM local_file WHERE path = :path") suspend fun localStatus(path: String): FileStatus?
 }

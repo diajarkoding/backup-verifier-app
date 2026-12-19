@@ -53,14 +53,16 @@ data class DeletionLogEntity(
     val originalPath: String,
     val trashPath: String?,
     val size: Long,
-    val sha256: ByteArray,
-    val manifestId: Long,
-    val manifestRelPath: String,
+    /** null untuk hapus manual (tidak ada bukti backup). */
+    val sha256: ByteArray?,
+    val manifestId: Long?,
+    val manifestRelPath: String?,
     val method: DeleteMethod,
     val requestedAt: Long,
     val completedAt: Long?,
     val outcome: DeleteOutcome,
     val error: String?,
+    @ColumnInfo(defaultValue = "VERIFIED") val kind: com.diajarkoding.backupverifier.core.model.DeleteKind = com.diajarkoding.backupverifier.core.model.DeleteKind.VERIFIED,
 )
 
 @Entity(tableName = "scan_session")
@@ -142,5 +144,8 @@ data class OutcomeAgg(val outcome: com.diajarkoding.backupverifier.core.model.De
 data class TrashBatchRow(val batchId: String, val samplePath: String, val n: Long, val bytes: Long, val at: Long)
 data class HistoryBatchRow(
     val batchId: String, val method: com.diajarkoding.backupverifier.core.model.DeleteMethod, val at: Long, val n: Long, val bytes: Long,
-    val failed: Long, val skipped: Long, val pending: Long, val samplePath: String,
+    val failed: Long, val skipped: Long, val pending: Long, val samplePath: String, val manual: Long = 0,
 )
+
+/** File Belum aman yang dimuat tepat sebelum hapus manual; ukuran/mtime dari scan dipakai gerbang untuk mendeteksi perubahan. */
+data class ManualCandidate(val path: String, val size: Long, val lastModified: Long, val status: FileStatus)
