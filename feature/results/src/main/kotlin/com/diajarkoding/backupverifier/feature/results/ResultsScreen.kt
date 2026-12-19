@@ -60,13 +60,11 @@ internal fun Tone.toBv(): BvTone = when (this) {
 /** Ringkasan (dashboard). Tidak ada tombol hapus langsung: hapus selalu lewat verifikasi penuh. */
 @Composable
 fun ResultsScreen(
-    onUnsafe: () -> Unit, onFolder: (String) -> Unit, onScan: () -> Unit, onVerify: () -> Unit, onManifest: () -> Unit,
+    onCategory: (ResultCategory) -> Unit, onScan: () -> Unit, onManifest: () -> Unit,
     modifier: Modifier = Modifier, vm: ResultsViewModel = hiltViewModel(),
 ) {
     val s by vm.summary.collectAsStateWithLifecycle()
-    val folders = vm.folders.collectAsLazyPagingItems()
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     Column(modifier) {
         LazyColumn(Modifier.weight(1f), state = listState, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             if (s.manifestLabel != null) item(key = "manifest-chip", contentType = "chip") {
@@ -103,9 +101,7 @@ fun ResultsScreen(
                         s.cards.chunked(if (oneColumn) 1 else 2).forEach { rowCards ->
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.height(IntrinsicSize.Max)) {
                                 rowCards.forEach { c ->
-                                    val go: () -> Unit = if (c.category == ResultCategory.UNSAFE) onUnsafe else {
-                                        { scope.launch { listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - folders.itemCount - 1).coerceAtLeast(0)) } }
-                                    }
+                                    val go: () -> Unit = { onCategory(c.category) }
                                     SummaryCard(c.title.asString(), c.filesText.asString(), c.bytesText, c.note.asString(), c.tone.toBv(), Modifier.weight(1f).fillMaxHeight().clickable(onClick = go))
                                 }
                             }
@@ -113,24 +109,13 @@ fun ResultsScreen(
                     }
                 }
                 s.excludedText?.let { t -> item(key = "excluded", contentType = "note") { Text(t.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-                item(key = "days", contentType = "days") { DaysStepper(s.newFileDays, vm::setDays) }
                 item(key = "actions", contentType = "actions") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         OutlinedButton(onClick = onScan, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.results_rescan)) }
-                        OutlinedButton(onClick = onUnsafe, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.results_unsafe_csv)) }
+                        OutlinedButton(onClick = { onCategory(ResultCategory.UNSAFE) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.results_unsafe_csv)) }
                     }
                 }
-                item(key = "folders-title", contentType = "title") { SectionTitle(stringResource(R.string.results_per_folder)) }
-                items(count = folders.itemCount, key = folders.itemKey { it.key }, contentType = folders.itemContentType { "folder" }) { i ->
-                    folders[i]?.let { FolderItem(it, onClick = { onFolder(it.key) }) }
-                }
             }
-        }
-        if (!s.noScanYet) Surface(tonalElevation = 3.dp) {
-            Button(
-                onClick = onVerify, enabled = !s.manifestBlocked && s.verifyCount > 0,
-                modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-            ) { Text(if (s.manifestBlocked) stringResource(R.string.results_verify_blocked) else stringResource(R.string.results_verify, pluralStringResource(Ds.plurals.bv_files, s.verifyCount.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), Format.count(s.verifyCount)))) }
         }
     }
 }
@@ -144,32 +129,5 @@ private fun StorageBar(readyBytes: Long, totalBytes: Long) {
             modifier = Modifier.fillMaxWidth().height(8.dp),
             color = MaterialTheme.status.safe, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
-    }
-}
-
-@Composable
-private fun DaysStepper(days: Int, onChange: (Int) -> Unit) {
-    SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.results_new_limit), style = MaterialTheme.typography.titleSmall)
-                Text(pluralStringResource(R.plurals.results_new_if, days, days), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            OutlinedButton(onClick = { onChange(days - 5) }, enabled = days > 0) { Text("−5") }
-            OutlinedButton(onClick = { onChange(days + 5) }, enabled = days < 90) { Text("+5") }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FolderItem(f: FolderUi, onClick: () -> Unit) {
-    SectionCard(Modifier.clickable(onClick = onClick)) {
-        Text(f.title.asString(), style = MaterialTheme.typography.titleSmall)
-        Text(f.totalText.asString(), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // Arti selalu ada di teks (Siap/Baru/Kemungkinan/Belum aman, atau padanannya); warna hanya penegas.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            f.chips.forEach { ch -> StatusChip(ch.text.asString(), ch.tone.toBv()) }
-        }
     }
 }

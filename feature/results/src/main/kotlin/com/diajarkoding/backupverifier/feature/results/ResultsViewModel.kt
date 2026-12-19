@@ -62,9 +62,5 @@ class ResultsViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SummaryUi())
 
-    val folders: Flow<PagingData<FolderUi>> = cutoff.flatMapLatest { (_, c) ->
-        Pager(PagingConfig(pageSize = 40, enablePlaceholders = false)) { dao.folders(c) }.flow
-    }.map { page -> page.map(::folderUi) }.cachedIn(viewModelScope)
-
     fun setDays(d: Int) { viewModelScope.launch { settings.setNewFileDays(d) } }
 }

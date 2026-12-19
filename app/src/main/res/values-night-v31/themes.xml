@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BackupVerifier" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bv_splash_background</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+
+    <!-- Android 12+ mode gelap: latar #0F1416 + emblem gelap dari drawable-night/ic_splash_logo -->
+    <style name="Theme.BackupVerifier.Splash" parent="Theme.BackupVerifier">
+        <item name="android:windowSplashScreenBackground">@color/bv_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

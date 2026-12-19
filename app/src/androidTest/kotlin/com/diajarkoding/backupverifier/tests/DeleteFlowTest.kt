@@ -126,6 +126,87 @@ class DeleteFlowTest {
         assertEquals(last!!.total, last!!.done.toLong())
     }
 
+    // ---------- hapus manual file Belum aman (jalur terpisah, tanpa bukti backup)
+    private suspend fun registerUnsafe(f: File, status: FileStatus = FileStatus.NOT_IN_MANIFEST) = register(f, status)
+    private fun folderScope(rel: String, reason: com.diajarkoding.backupverifier.core.model.UnsafeReason = com.diajarkoding.backupverifier.core.model.UnsafeReason.NOT_IN_MANIFEST) =
+        com.diajarkoding.backupverifier.core.data.delete.ManualScope.Folder(reason, rel)
+
+    @Test fun manual_folder_memindahkan_hanya_file_belum_aman_di_folder_itu_ke_sampah_dan_log_bertanda() = run {
+        val u1 = makeFile("Docs/u1.bin", 3000); val u2 = makeFile("Docs/u2.bin", 3000)
+        val verified = makeFile("Docs/v.bin", 3000); val other = makeFile("Other/u3.bin", 3000); val sub = makeFile("Docs/sub/u4.bin", 3000)
+        registerUnsafe(u1); registerUnsafe(u2); register(verified, FileStatus.VERIFIED); registerUnsafe(other); registerUnsafe(sub)
+        val r = executor().executeManual(folderScope("Docs"), null)
+        assertEquals(2, r.ok)
+        assertFalse(u1.exists()); assertFalse(u2.exists())
+        assertTrue("file VERIFIED di folder yang sama tidak boleh tersentuh", verified.exists())
+        assertTrue("folder lain tidak boleh tersentuh", other.exists())
+        assertTrue("subfolder bukan bagian dari folder (tanpa rekursi)", sub.exists())
+        val rows = logs().filter { it.batchId == r.batchId }
+        assertEquals(2, rows.size)
+        assertTrue(rows.all { it.kind == com.diajarkoding.backupverifier.core.model.DeleteKind.MANUAL_UNVERIFIED && it.sha256 == null && it.manifestId == null && it.method == DeleteMethod.TRASH && it.outcome == DeleteOutcome.OK })
+        // bisa dipulihkan lewat sampah yang sama
+        val items = trashItems(); assertEquals(2, items.size)
+        assertEquals(2, trash().restoreAll().ok)
+        assertTrue(u1.exists() && u2.exists())
+        assertArrayEquals(contents[u1.path], u1.readBytes())
+    }
+
+    @Test fun manual_file_berubah_sejak_pindai_dilewati_dan_tetap_utuh() = run {
+        val a = makeFile("Docs/a.bin", 3000); val b = makeFile("Docs/b.bin", 3000)
+        registerUnsafe(a); registerUnsafe(b)
+        val ex = executor()
+        ex.hook = { step, path -> if (step == Step.AFTER_PENDING_LOGGED && path == a.path) a.appendBytes(byteArrayOf(1)) }
+        val r = ex.executeManual(folderScope("Docs"), null)
+        assertEquals(1, r.ok); assertEquals(1, r.skippedChanged)
+        assertTrue(a.exists()); assertFalse(b.exists())
+        assertEquals(DeleteOutcome.SKIPPED_CHANGED, logs().first { it.originalPath == a.path }.outcome)
+    }
+
+    @Test fun manual_menolak_file_yang_sudah_tidak_belum_aman_sejak_pindai_ulang() = run {
+        val a = makeFile("Docs/a.bin", 3000)
+        registerUnsafe(a)
+        val ex = executor()
+        // pindai ulang di tengah jalan mengubah status menjadi VERIFIED sebelum gerbang
+        ex.hook = { step, path -> if (step == Step.AFTER_PENDING_LOGGED && path == a.path) register(a, FileStatus.VERIFIED) }
+        val r = ex.executeManual(folderScope("Docs"), null)
+        assertEquals(0, r.ok); assertEquals(1, r.failed)
+        assertTrue(a.exists())
+    }
+
+    @Test fun manual_ids_hanya_file_terpilih_dan_permanen_menghapus() = run {
+        val a = makeFile("Docs/a.bin", 3000); val b = makeFile("Docs/b.bin", 3000)
+        registerUnsafe(a); registerUnsafe(b)
+        val idA = db.scanDao().allFiles().first { it.path == a.path }.id
+        val r = executor().executeManual(com.diajarkoding.backupverifier.core.data.delete.ManualScope.Files(setOf(idA)), PermanentConfirmation.parse("HAPUS"))
+        assertEquals(1, r.ok)
+        assertFalse(a.exists()); assertTrue(b.exists())
+        assertEquals(0, trashItems().size)
+        assertEquals(DeleteMethod.DELETE_PERMANENT, logs().single { it.batchId == r.batchId }.method)
+    }
+
+    @Test fun manual_tidak_menyentuh_file_di_folder_sampah_atau_luar_root() = run {
+        val inTrash = File(paths.trashRoot, "bx/z.bin").also { it.parentFile!!.mkdirs(); it.writeBytes(ByteArray(10) { 1 }); it.setLastModified(old) }
+        db.scanDao().upsertFiles(listOf(LocalFileEntity(path = inTrash.path, relPath = ".BackupVerifier-Sampah/bx/z.bin", parentDir = ".BackupVerifier-Sampah/bx", size = 10, lastModified = inTrash.lastModified(),
+            partialHash = null, fullHash = null, fullHashedAt = null, status = FileStatus.NOT_IN_MANIFEST, matchedManifestId = null, matchedRelPath = null, scanGen = 1, error = null)))
+        val r = executor().executeManual(folderScope(".BackupVerifier-Sampah/bx"), null)
+        assertEquals(0, r.ok); assertEquals(1, r.failed)
+        assertTrue(inTrash.exists())
+    }
+
+    @Test fun manual_mati_di_tengah_direkonsiliasi_tanpa_menyentuh_file() = run {
+        val a = makeFile("Docs/a.bin", 3000)
+        registerUnsafe(a)
+        val ex = executor()
+        ex.hook = { step, _ -> if (step == Step.AFTER_PENDING_LOGGED) throw SimKill() }
+        runCatching { ex.executeManual(folderScope("Docs"), null) }
+        assertTrue(a.exists())
+        assertEquals(1, db.deleteDao().pendingLogs().size)
+        Reconciler(db.deleteDao()).run()
+        assertEquals(0, db.deleteDao().pendingLogs().size)
+        assertTrue(a.exists())
+        assertEquals(com.diajarkoding.backupverifier.core.model.DeleteKind.MANUAL_UNVERIFIED, logs().single().kind)
+    }
+
     // ---------- tes wajib 1
     @Test fun wajib1_berubah_antara_tahap3_dan_aksi_SKIPPED_CHANGED_file_tetap_utuh() = run {
         val a = makeFile("DCIM/a.bin", 5000); val b = makeFile("DCIM/b.bin", 5000); val c = makeFile("DCIM/c.bin", 5000)
@@ -330,6 +411,6 @@ class DeleteFlowTest {
         assertEquals("waktu_utc", rows[0][0])
         assertEquals(all.map { it.originalPath }.toSet(), rows.drop(1).map { it[3] }.toSet())
         assertTrue(rows.drop(1).any { it[3].contains("a, \"b\"") })
-        assertEquals(all.map { it.sha256.joinToString("") { x -> "%02x".format(x) } }.toSet(), rows.drop(1).map { it[6] }.toSet())
+        assertEquals(all.map { it.sha256!!.joinToString("") { x -> "%02x".format(x) } }.toSet(), rows.drop(1).map { it[6] }.toSet())
     }
 }

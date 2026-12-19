@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Theme.BackupVerifier" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bv_splash_background</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
 
-    <style name="Theme.BackupVerifier" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Splash screen API 29-30 (Android 10-11, termasuk Realme X); API 31+ & 33+ dioverride di values-v31/v33 -->
+    <style name="Theme.BackupVerifier.Splash" parent="Theme.BackupVerifier">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/bv_splash_background</item>
+        <item name="android:navigationBarColor">@color/bv_splash_background</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
 </resources>

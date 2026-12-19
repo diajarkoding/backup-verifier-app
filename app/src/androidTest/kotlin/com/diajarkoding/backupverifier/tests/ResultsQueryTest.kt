@@ -85,6 +85,46 @@ class ResultsQueryTest {
         return rows
     }
 
+    private suspend fun <K : Any, V : Any> loadAll(src: PagingSource<K, V>, first: K?): List<V> {
+        val out = mutableListOf<V>()
+        var page = src.load(PagingSource.LoadParams.Refresh(first, 3, false)) as PagingSource.LoadResult.Page
+        out += page.data
+        while (page.nextKey != null) {
+            page = src.load(PagingSource.LoadParams.Append(page.nextKey!!, 3, false)) as PagingSource.LoadResult.Page
+            out += page.data
+        }
+        return out
+    }
+
+    @Test fun folder_per_kategori_menjumlah_ke_kartu_dan_urut_terbesar() = run {
+        val rows = seedSuspend()
+        val dao = db.resultsDao()
+        for (c in listOf(ResultCategory.READY, ResultCategory.RECENT, ResultCategory.PROBABLE, ResultCategory.UNSAFE)) {
+            val f = ResultRules.filterFor(c, cut)
+            val got = loadAll(dao.categoryFolders(f.statuses, f.minMtime, f.maxMtime), null)
+            val want = rows.filter { ResultRules.categoryOf(it.status, it.lastModified, cut) == c }
+            assertEquals("files $c", want.size.toLong(), got.sumOf { it.n })
+            assertEquals("bytes $c", want.sumOf { it.size }, got.sumOf { it.bytes })
+            assertEquals("urut $c", got.map { it.bytes }, got.map { it.bytes }.sortedDescending())
+            assertEquals("satu baris per folder $c", got.map { it.folder }.toSet().size, got.size)
+        }
+    }
+
+    @Test fun belum_aman_per_alasan_folder_lalu_file() = run {
+        val rows = seedSuspend()
+        val dao = db.resultsDao()
+        for (r in UnsafeReason.entries) {
+            val folders = loadAll(dao.unsafeFolders(r.status), null)
+            val want = rows.filter { it.status == r.status }
+            assertEquals(want.size.toLong(), folders.sumOf { it.n })
+            for (fo in folders) {
+                val files = loadAll(dao.unsafeInFolder(r.status, fo.folder), null)
+                assertEquals(fo.n, files.size.toLong())
+                assertTrue(files.all { it.status == r.status })
+            }
+        }
+    }
+
     @Test fun csv_jumlah_baris_sama_dengan_belum_aman_dan_escape_benar() = run {
         val rows = seedSuspend()
         val out = ByteArrayOutputStream()
@@ -124,7 +164,7 @@ class ResultsQueryTest {
         raw.version = 1
         raw.close()
 
-        val room = Room.databaseBuilder(inst.targetContext, AppDb::class.java, name).addMigrations(MIGRATION_1_2, com.diajarkoding.backupverifier.core.data.db.MIGRATION_2_3).build()
+        val room = Room.databaseBuilder(inst.targetContext, AppDb::class.java, name).addMigrations(MIGRATION_1_2, com.diajarkoding.backupverifier.core.data.db.MIGRATION_2_3, com.diajarkoding.backupverifier.core.data.db.MIGRATION_3_4).build()
         try {
             assertEquals(0, room.scanDao().allFiles().size)
             assertEquals(0, room.scanDao().doneDirs(1).size)

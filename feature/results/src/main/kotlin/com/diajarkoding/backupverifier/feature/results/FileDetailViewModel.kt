@@ -40,6 +40,8 @@ data class FileDetailUi(
     val note: UiText? = null, val noteTone: Tone = Tone.NEUTRAL,
     /** Jumlah salinan identik di backup (dihitung malas); null = belum/tidak diketahui. */
     val copiesText: UiText? = null,
+    /** Path absolut di HP (untuk pratinjau dan buka dengan app lain). */
+    val absPath: String = "",
 )
 
 sealed interface DetailState {
@@ -99,7 +101,7 @@ fun fileDetailUi(f: LocalFileEntity): FileDetailUi {
         phonePath = f.relPath, backupPath = f.matchedRelPath,
         modifiedText = if (f.lastModified > 0) whenFmt().format(Instant.ofEpochMilli(f.lastModified)) else "-",
         steps = steps, hash = f.fullHash?.groupedHex(),
-        hashedAtText = f.fullHashedAt?.let { whenFmt().format(Instant.ofEpochMilli(it)) }, note = note, noteTone = noteTone,
+        hashedAtText = f.fullHashedAt?.let { whenFmt().format(Instant.ofEpochMilli(it)) }, note = note, noteTone = noteTone, absPath = f.path,
     )
 }
 
@@ -108,6 +110,27 @@ class FileDetailViewModel @Inject constructor(dao: ResultsDao, manifests: Manife
     private val _state = MutableStateFlow<DetailState>(DetailState.Loading)
     val state: StateFlow<DetailState> = _state
 
+    private val _preview = MutableStateFlow<PreviewState>(PreviewState.Loading)
+    val preview: StateFlow<PreviewState> = _preview
+    private var previewFile: java.io.File? = null
+    private var previewKind = PreviewKind.NONE
+
+    private fun startPreview(path: String) {
+        val file = java.io.File(path)
+        previewFile = file
+        previewKind = PreviewRules.kindOf(path)
+        if (previewKind == PreviewKind.NONE || !file.isFile) { _preview.value = PreviewState.Unavailable; return }
+        loadPreview(0)
+    }
+
+    private fun loadPreview(page: Int) {
+        val file = previewFile ?: return
+        viewModelScope.launch { _preview.value = withContext(Dispatchers.IO) { PreviewLoader.load(file, previewKind, page) } }
+    }
+
+    /** Halaman PDF sebelumnya/berikutnya. */
+    fun pdfStep(delta: Int) { (_preview.value as? PreviewState.Pdf)?.let { loadPreview(it.page + delta) } }
+
     init {
         val id = saved.get<Long>("id") ?: -1L
         viewModelScope.launch {
@@ -115,6 +138,7 @@ class FileDetailViewModel @Inject constructor(dao: ResultsDao, manifests: Manife
             if (f == null) { _state.value = DetailState.NotFound; return@launch }
             val ui = fileDetailUi(f)
             _state.value = DetailState.Ready(ui)
+            startPreview(f.path)
             // Jumlah salinan di backup dihitung malas (satu kueri berindeks); gagal buka manifest = tidak ditampilkan.
             val n = withContext(Dispatchers.IO) {
                 runCatching {

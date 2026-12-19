@@ -76,6 +76,7 @@ fun LogScreen(onOpenBatch: (batchId: String, method: String) -> Unit, modifier: 
                             Column(Modifier.weight(1f)) {
                                 Text(r.title.asString(), style = MaterialTheme.typography.titleSmall)
                                 Text(r.subtitle.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (r.manual) StatusChip(stringResource(R.string.log_manual_chip), BvTone.Fresh)
                             }
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                 StatusChip(r.chip.asString(), if (r.problem) BvTone.Unsafe else BvTone.Safe)
@@ -102,7 +103,8 @@ fun LogDetailScreen(modifier: Modifier = Modifier, vm: LogDetailViewModel = hilt
                     StatusChip(it.outcome.asString(), if (it.isProblem) BvTone.Unsafe else BvTone.Safe)
                     Text(it.path, style = MaterialTheme.typography.bodyMedium)
                     Text(it.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(it.sha, style = HashTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (it.manual) StatusChip(stringResource(R.string.log_manual_chip), BvTone.Fresh)
+                    if (it.sha.isNotEmpty()) Text(it.sha, style = HashTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

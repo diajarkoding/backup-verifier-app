@@ -41,6 +41,10 @@
     <string name="set_method_title">Metode hapus bawaan</string>
     <string name="set_method_note">Pindah ke Sampah (bisa dipulihkan). Hapus permanen selalu butuh ketik HAPUS.</string>
     <string name="set_appearance">Tampilan</string>
+    <string name="set_language">Bahasa</string>
+    <string name="set_language_system">Sistem</string>
+    <string name="set_language_id">Indonesia</string>
+    <string name="set_language_en">English</string>
     <string name="set_theme">Tema</string>
     <string name="set_theme_system">Sistem</string>
     <string name="set_theme_light">Terang</string>
