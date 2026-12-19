@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +81,10 @@ private val TITLES = mapOf(
     "file/{id}" to R.string.title_file_detail, "unsafe" to R.string.title_unsafe, "delete" to R.string.title_delete, "result/{batch}" to R.string.title_result,
 )
 
+// Scrim navigasi 3 tombol (nilai bawaan enableEdgeToEdge); navigasi gestur transparan.
+private val NAV_LIGHT_SCRIM = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val NAV_DARK_SCRIM = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +96,15 @@ class MainActivity : ComponentActivity() {
             val sv: SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             val st by sv.state.collectAsStateWithLifecycle()
             val dark = when (st.themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
+            // Warna ikon bar sistem harus mengikuti tema EFEKTIF app, bukan mode gelap sistem (enableEdgeToEdge() tanpa argumen
+            // memakai uiMode sistem). Dipanggil ulang tiap `dark` berubah, termasuk saat tema diganti dari Pengaturan.
+            androidx.compose.runtime.DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(NAV_LIGHT_SCRIM, NAV_DARK_SCRIM) { dark },
+                )
+                onDispose { }
+            }
             BackupVerifierTheme(darkTheme = dark, dynamicColor = st.dynamicColor) { AppRoot() }
         }
     }

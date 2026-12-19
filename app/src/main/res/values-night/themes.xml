@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window awal gelap saat sistem gelap, supaya tidak berkedip terang sebelum Compose menggambar. -->
+    <style name="Theme.BackupVerifier" parent="android:Theme.Material.NoActionBar" />
+</resources>
