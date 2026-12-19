@@ -1,30 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+
+    <!-- Top stacked backup layer (DarkPrimary #84D2E6 @ 72%) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:fillColor="#B884D2E6"
+        android:pathData="M54.0,25.5 C58.3,25.5 62.4,26.05 65.5,26.88 C66.52,27.15 67.12,28.20 66.85,29.22 C66.58,30.23 65.55,30.83 64.54,30.56 C61.75,29.82 57.95,29.32 54.0,29.32 C50.05,29.32 46.25,29.82 43.46,30.56 C42.45,30.83 41.42,30.23 41.15,29.22 C40.88,28.20 41.48,27.15 42.5,26.88 C45.6,26.05 49.7,25.5 54.0,25.5 Z" />
+
+    <!-- Middle manifest/backup layer (LightPrimaryContainer #B3EBF7) -->
+    <path
+        android:fillColor="#FFB3EBF7"
+        android:pathData="M54.0,30.6 C59.8,30.6 65.4,31.4 69.6,32.55 C70.65,32.84 71.25,33.93 70.95,34.97 C70.66,35.98 69.62,36.56 68.61,36.28 C64.75,35.22 59.45,34.48 54.0,34.48 C48.55,34.48 43.25,35.22 39.39,36.28 C38.38,36.56 37.34,35.98 37.05,34.97 C36.75,33.93 37.35,32.84 38.4,32.55 C42.6,31.4 48.2,30.6 54.0,30.6 Z" />
+
+    <!-- Subtle tonal grounding shadow (LightOnPrimaryContainer #001F26 @ 16%) -->
+    <group android:translateY="1.8">
+        <path
+            android:fillColor="#29001F26"
+            android:pathData="M54.0,36.0 C60.8,36.0 67.5,37.0 72.4,38.4 C74.25,38.93 75.5,40.62 75.5,42.55 L75.5,54.8 C75.5,66.8 66.8,75.9 55.45,80.35 C54.52,80.72 53.48,80.72 52.55,80.35 C41.2,75.9 32.5,66.8 32.5,54.8 L32.5,42.55 C32.5,40.62 33.75,38.93 35.6,38.4 C40.5,37.0 47.2,36.0 54.0,36.0 Z" />
+    </group>
+
+    <!-- Front Trust Shield (LightOnPrimary #FFFFFF) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54.0,36.0 C60.8,36.0 67.5,37.0 72.4,38.4 C74.25,38.93 75.5,40.62 75.5,42.55 L75.5,54.8 C75.5,66.8 66.8,75.9 55.45,80.35 C54.52,80.72 53.48,80.72 52.55,80.35 C41.2,75.9 32.5,66.8 32.5,54.8 L32.5,42.55 C32.5,40.62 33.75,38.93 35.6,38.4 C40.5,37.0 47.2,36.0 54.0,36.0 Z" />
+
+    <!-- Verified proof checkmark (LightStatusColors.safe Emerald #1B6B4A) -->
+    <path
+        android:fillColor="#FF1B6B4A"
+        android:pathData="M45.94,55.46 L50.87,60.38 L62.63,48.28 A2.75,2.75 0 0,1 66.57,52.12 L52.87,66.22 A2.75,2.75 0 0,1 48.96,66.24 L42.06,59.34 A2.75,2.75 0 0,1 45.94,55.46 Z" />
 </vector>

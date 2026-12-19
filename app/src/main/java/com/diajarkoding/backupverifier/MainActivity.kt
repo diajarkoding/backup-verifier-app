@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_BackupVerifier)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Hanya saat peluncuran pertama: setelah recreate (rotasi, ubah font/tema) intent yang sama TIDAK boleh diimpor ulang.

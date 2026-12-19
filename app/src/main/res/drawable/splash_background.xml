@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- API 29-30 (Android 10-11, termasuk Realme X): serasi multi-layar (portrait, landscape, tablet, split-screen) -->
+    <item android:drawable="@color/bv_splash_background" />
+    <item
+        android:width="200dp"
+        android:height="200dp"
+        android:drawable="@drawable/ic_splash_logo"
+        android:gravity="center" />
+</layer-list>

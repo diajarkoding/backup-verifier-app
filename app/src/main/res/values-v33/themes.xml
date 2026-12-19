@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 13+ (API 33-36): pastikan ikon splash selalu ditampilkan di semua OEM -->
+    <style name="Theme.BackupVerifier.Splash" parent="Theme.BackupVerifier">
+        <item name="android:windowSplashScreenBackground">@color/bv_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
